@@ -55,6 +55,30 @@ test('leetcode card keeps build-time data when the backend is unavailable', asyn
   await expect(card.locator('[data-leetcode="rating"]')).toHaveText(/^\d+$/);
   await expect(card.locator('[data-leetcode="questions"]')).toHaveText(/^\d+ \/ \d+$/);
 });
+
+test('tablet layouts keep LeetCode labels and numbers on one line without clipping', async ({ page }) => {
+  await page.route('**/api/leetcode', (route) => route.abort());
+  await page.goto('/');
+  const card = page.locator('.leetcode-card');
+  for (const width of [768, 820, 960, 961, 1024]) {
+    await page.setViewportSize({ width, height: 1024 });
+    await expect.poll(() => card.evaluate((el) => {
+      const rows = [...el.querySelectorAll('.card-header, .stat-item')];
+      const range = document.createRange();
+      return rows.filter((row) => {
+        if (row.scrollWidth > row.clientWidth + 1) return true;
+        // The label, numerator and denominator must share a line, even if they use different font sizes.
+        const labels = [...row.querySelectorAll('.card-title, .label, .value, .solve-text')];
+        const rects = labels.flatMap((text) => {
+          range.selectNodeContents(text);
+          return [...range.getClientRects()];
+        });
+        return !rects.length || Math.max(...rects.map((r) => r.top)) >= Math.min(...rects.map((r) => r.bottom));
+      }).map((row) => row.innerText);
+    }), { message: `LeetCode contents at ${width}px` }).toEqual([]);
+  }
+});
+
 test('resume print button works and PDF uses one A4 page', async ({ page }) => {
   await page.goto('/resume');
   await page.evaluate(() => { window.print = () => { window.printCalled = true; }; });
@@ -62,9 +86,12 @@ test('resume print button works and PDF uses one A4 page', async ({ page }) => {
   expect(await page.evaluate(() => window.printCalled)).toBe(true);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-resume')).toBeVisible();
+  await expect(page.locator('.print-footer')).toBeVisible();
+  await expect(page.locator('.print-job')).toHaveCount(await page.locator('.experience').count());
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
   // The page tree's Count records physical PDF pages.
-  expect(pdf.toString('latin1')).toMatch(/\/Type\s*\/Pages[\s\S]*?\/Count\s+1\b/);
+  const pageCount = pdf.toString('latin1').match(/\/Type\s*\/Pages[\s\S]*?\/Count\s+(\d+)\b/)?.[1];
+  expect(pageCount).toBe('1');
 });
 
 for (const width of [390, 1440]) {
@@ -77,6 +104,36 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test('mobile archive shows the first date and next title above the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog');
+  await expect(page.locator('.post-date').first()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.post-title').nth(1)).toBeInViewport();
+});
+
+test('article navigation works before the text without JavaScript and stays in the desktop sidebar', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto('/blog/posts/post-56');
+    const summary = page.locator('.mobile-toc summary');
+    const links = page.locator('.mobile-toc a');
+    await expect(summary).toBeInViewport();
+    await expect(page.locator('.detail-aside')).toBeHidden();
+    await expect(links.first()).toBeHidden();
+    await summary.press('Enter');
+    await expect(links.first()).toBeVisible();
+    const target = await links.nth(1).getAttribute('href');
+    await links.nth(1).click();
+    await expect(page.locator(target)).toBeInViewport();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(summary).toBeHidden();
+    await expect(page.locator('.detail-aside a').nth(1)).toHaveAttribute('href', target);
+    await expect(page.locator('.detail-aside')).toBeVisible();
+  } finally {
+    await page.close();
+  }
+});
 
 test('blog lists and article pages show live reading counts', async ({ page }) => {
   await page.goto('/blog');

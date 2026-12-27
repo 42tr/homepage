@@ -15,7 +15,7 @@ const solvePercent = computed(() => {
 </script>
 
 <template>
-    <a :href="`https://leetcode.cn/u/${snapshot.user_slug}/`" target="_blank" rel="noopener noreferrer">
+    <a class="leetcode-link" :href="`https://leetcode.cn/u/${snapshot.user_slug}/`" target="_blank" rel="noopener noreferrer">
         <div class="card leetcode-card">
             <div class="card-header">
                 <div class="leetcode-icon">
@@ -78,10 +78,15 @@ const solvePercent = computed(() => {
 </template>
 
 <style scoped>
+.leetcode-link {
+    container-type: inline-size;
+}
+
 .leetcode-card {
     padding: 20px;
     min-height: 280px;
     flex: 1;
+    transition: background-color .2s, border-color .2s;
 }
 
 .card-header {
@@ -190,7 +195,8 @@ const solvePercent = computed(() => {
 
 .stat-item {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     align-items: center;
     padding: 8px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -201,11 +207,13 @@ const solvePercent = computed(() => {
 }
 
 .label {
+    white-space: nowrap;
     font-size: 13px;
     color: rgba(255, 255, 255, 0.5);
 }
 
 .value {
+    margin-left: auto;
     font-size: 13px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.9);
@@ -220,6 +228,7 @@ const solvePercent = computed(() => {
 /* 解题进度条 */
 .solve-bar-wrapper {
     display: flex;
+    margin-left: auto;
     align-items: center;
     gap: 8px;
 }
@@ -249,5 +258,14 @@ const solvePercent = computed(() => {
     text-align: center;
     padding: 20px;
     font-size: 0.95rem;
+}
+
+/* 平板上卡片独占一行，标题、分数环和排名并排显示。 */
+@container (min-width: 512px) {
+    .leetcode-card { display: flex; align-items: center; gap: 24px; min-height: 0; padding: 16px 24px; }
+    .card-header { margin-bottom: 0; }
+    .card-body { flex: 1; }
+    .stats-wrapper { flex-direction: row; align-items: center; justify-content: space-evenly; gap: 24px; }
+    .stat-list { flex: 1; max-width: 400px; gap: 4px; }
 }
 </style>
