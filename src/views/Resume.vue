@@ -699,7 +699,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
         flex-direction: column;
         justify-content: center;
         align-items: flex-start;
-        gap: 2mm;
+        gap: 1.5mm;
         border-left: .25mm solid var(--print-border);
         color: var(--print-text);
         font: 8pt/1.4 ui-monospace, monospace;
@@ -712,14 +712,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
     .print-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 3mm; }
     .print-main, .print-side { min-width: 0; }
     .print-main { display: flex; flex-direction: column; }
-    .print-jobs { display: flex; flex-direction: column; gap: 2.5mm; }
+    .print-jobs { display: flex; flex-direction: column; gap: 2mm; }
     .print-jobs .print-job { flex-shrink: 0; }
     .print-section-title { display: flex; align-items: center; gap: 2mm; margin-bottom: 2.5mm; }
     .print-section-title span { color: var(--print-accent); font: 6.2pt/1 ui-monospace, monospace; }
     .print-section-title span::after { content: " /"; }
     .print-section-title h2 { margin: 0; font-size: 9.2pt; font-weight: 500; line-height: 1.2; }
     .print-section-title i { height: .25mm; flex: 1; background: linear-gradient(90deg, var(--print-border), transparent); }
-    .print-job { margin-bottom: 0; padding: 3.5mm 3mm; border-left: 1mm solid var(--job-accent, var(--print-accent)); background: var(--print-surface); }
+    .print-job { margin-bottom: 0; padding: 2.5mm 3mm; border-left: 1mm solid var(--job-accent, var(--print-accent)); background: var(--print-surface); }
     .print-job-hontor { --job-accent: #6758c7; --job-tint: #f5f2ff; }
     .print-job-huawei { --job-accent: #d64058; --job-tint: #fff3f3; }
     .print-job-rich { --job-accent: #2f81c5; --job-tint: #f1f7fc; }

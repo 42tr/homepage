@@ -8,6 +8,15 @@ test('TOC is derived from parsed headings, ignoring code fences and recognizing 
   assert.match(html, /<h2 id="section-2">Real <strong>heading<\/strong><\/h2>/);
   assert.ok(!toc.some(({ title }) => title.includes('Fake')));
 });
+test('article sections start below the page title without changing section links', () => {
+  const { html, toc } = renderMarkdown('# 安装\n\n## 配置\n\n# 使用', { hasPageTitle: true });
+  assert.deepEqual(toc.map(({ id, depth }) => [id, depth]), [
+    ['section-1', 2], ['section-2', 3], ['section-3', 2],
+  ]);
+  assert.match(html, /<h3 id="section-2">配置<\/h3>/);
+  const regular = renderMarkdown('```sh\n# comment\n```\n\n## 安装', { hasPageTitle: true });
+  assert.equal(regular.toc[0].depth, 2);
+});
 test('unknown languages render as escaped text; Dockerfile and TOML are highlighted', () => {
   assert.match(renderMarkdown('```unknown\n<script>bad()</script>\n```').html, /(?:&lt;|&#x3C;)script/);
   for (const code of ['```dockerfile\nFROM nginx:stable-alpine\n```', '```toml\n[package]\nname = "example"\n```']) {
@@ -23,6 +32,7 @@ test('all existing posts load, sort newest first and expose content', async () =
   assert.equal(new Set(posts.map(({ slug }) => slug)).size, posts.length);
   for (let index = 0; index < posts.length; index++) {
     assert.ok(posts[index].html.length > 0);
+    assert.doesNotMatch(posts[index].html, /<h1\b/, posts[index].slug);
     if (index > 0) assert.ok(posts[index - 1].date >= posts[index].date);
   }
 });

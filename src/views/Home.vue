@@ -110,7 +110,7 @@ import Haruhi from '../assets/haruhi.webp?url';
 .section-heading h2 { font-size: 16px; font-weight: 500; margin: 0; }
 .section-index { color: var(--home-accent); font: 11px ui-monospace, monospace; margin-right: 10px; }
 .section-caption, .section-link { color: var(--home-muted); font-size: 12px; }
-.toolbox-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.toolbox-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(232px, 1fr); gap: 20px; align-items: stretch; }
 .toolbox-grid > * { min-width: 0; }
 .toolbox-grid > :deep(a) { display: flex; }
 .credentials-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
@@ -133,9 +133,12 @@ import Haruhi from '../assets/haruhi.webp?url';
 @media (max-width: 1100px) {
     .credentials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 960px) {
+    .toolbox-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
 @media (max-width: 760px) {
     .home-shell main { padding-top: 32px; }
-    .intro-grid, .toolbox-grid, .life-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .intro-grid, .life-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .side-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; gap: 16px; }
     .now-card { padding: 20px; }
     .now-card h2 { font-size: 18px; margin: 10px 0; }
