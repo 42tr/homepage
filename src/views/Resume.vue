@@ -5,7 +5,7 @@ import UESTC from "../assets/uestc.webp?url";
 import asiainfo from "../assets/asiainfo.svg?url";
 import Rich from "../assets/rich.webp?url";
 import Huawei from "../assets/huawei.webp?url";
-import Hontor from "../assets/hontor.webp?url";
+import Airia from "../assets/airia.png?url";
 
 const profile = {
     name: "刘阳",
@@ -33,11 +33,10 @@ const contacts = [
 const experiences = [
     {
         company: "中科南京人工智能创新研究院",
-        shortName: "中科南京",
         role: "架构师 · 研发经理",
         period: "2025.03 — 至今",
         periodStart: "2025-03",
-        logo: Hontor,
+        logo: Airia,
         accent: "violet",
         printClass: "print-job-hontor",
         projects: [
@@ -158,47 +157,38 @@ const credentials = [
 
 <template>
     <div class="resume-page">
-        <header class="site-header">
-            <a class="wordmark" href="/" aria-label="42tr 首页">42tr<span class="brand-dot">.</span></a>
-            <span class="header-note">个人简历 / RESUME</span>
-            <nav aria-label="简历操作">
-            <a class="nav-action" href="/" aria-label="返回主页">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m15 18-6-6 6-6" />
-                </svg>
-                <span>主页</span>
-            </a>
-            <button class="nav-action print-action" type="button" data-print-resume>
+        <nav class="reading-nav" aria-label="简历操作">
+            <a href="/" aria-label="返回主页"><b aria-hidden="true">←</b>42tr 首页</a>
+            <noscript>导出 PDF 请用浏览器打印（Ctrl+P / ⌘P）</noscript>
+            <button class="nav-action print-action" type="button" data-print-resume aria-haspopup="dialog" aria-controls="resume-preview">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                     <path d="M6 14h12v8H6z" />
                 </svg>
                 <span>导出 PDF</span>
             </button>
-            </nav>
-        </header>
+        </nav>
 
-        <main class="resume-sheet screen-resume">
-            <header class="hero">
+        <main class="resume-sheet screen-resume" aria-label="个人简历 / RESUME">
+            <header class="hero" aria-label="ARCH · 42TR">
                 <div class="hero-copy">
                     <div class="profile-top">
                         <img class="avatar" :src="Avatar" alt="42tr 的头像" width="88" height="88" fetchpriority="high" />
                         <div>
-                            <span class="eyebrow">RESUME / 关于我</span>
+                            <span class="prompt">RESUME / 关于我</span>
                             <h1>{{ profile.name }}<span class="brand-dot">.</span></h1>
                         </div>
-                        <span class="title-code">ARCH · 42TR</span>
                     </div>
                     <div class="title-row">
                         <p>AI 应用架构师 <span>/</span> 全栈工程师</p>
+                        <p class="profile-location" :aria-label="`地点：${profile.location}`"><Location aria-hidden="true" />{{ profile.location }}</p>
                     </div>
-                    <p class="profile-location" :aria-label="`地点：${profile.location}`"><Location aria-hidden="true" />{{ profile.location }}</p>
                     <p class="hero-intro">{{ profile.summary.join('') }}</p>
                 </div>
 
                 <aside class="hero-focus" aria-label="当前方向">
                     <span class="eyebrow">CURRENT FOCUS / 当前方向</span>
-                    <h2>从 Linux 底层，<br>到 AI 应用架构。</h2>
+                    <h2>从 Linux 底层，<br><span>到 AI 应用架构。</span></h2>
                     <p>Agent · MCP · 知识检索</p>
                     <span class="focus-note">用系统思维解决问题<span aria-hidden="true">_</span></span>
                 </aside>
@@ -252,18 +242,14 @@ const credentials = [
                     <div class="experience-list">
                         <article
                             v-for="(experience, index) in experiences"
+                            :aria-label="`0${index + 1} ${experience.company}`"
                             :key="experience.company"
                             class="experience"
                         >
-                            <div class="timeline-rail" aria-hidden="true">
-                                <span class="timeline-index">0{{ index + 1 }}</span>
-                                <span class="timeline-dot"></span>
-                            </div>
-
                             <div class="experience-body">
                                 <header class="company-header">
                                     <div class="company-identity">
-                                        <span class="logo-wrap"><img :src="experience.logo" :alt="experience.shortName" /></span>
+                                        <span class="logo-wrap"><img :src="experience.logo" :alt="experience.shortName || experience.company" :class="{ airia: experience.logo === Airia }" /></span>
                                         <div>
                                             <h3>{{ experience.company }}</h3>
                                             <p>{{ experience.role }}</p>
@@ -472,162 +458,143 @@ const credentials = [
 </template>
 
 <style scoped>
-.resume-page {
-    --home-bg: #111216;
-    --home-surface: #1a1b21;
-    --home-border: #2c2d36;
-    --home-muted: #a2a3b1;
-    --home-accent: #b5afff;
-    min-height: 100vh;
-    background: var(--home-bg);
-    color: #eeeef2;
-    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    -webkit-font-smoothing: antialiased;
-}
 .resume-page, .resume-page * { box-sizing: border-box; }
-.site-header, .resume-sheet { width: min(1440px, 100%); margin-inline: auto; padding-inline: clamp(16px, 3.5vw, 64px); }
-.site-header { min-height: 96px; display: flex; align-items: center; gap: 24px; }
-.wordmark { font: 800 28px/1 ui-monospace, monospace; letter-spacing: -2px; color: #eeeef2; }
-.brand-dot { color: var(--home-accent); }
-.header-note { font-size: 12px; color: var(--home-muted); }
-.site-header nav { display: flex; align-items: center; gap: 24px; margin-left: auto; }
-.nav-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; color: #bfc0cc; font: inherit; font-size: 13px; }
-.nav-action svg, .contact-item svg { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.print-action { padding: 10px 14px; border: 1px solid #34333f; border-radius: 9px; background: #23232d; cursor: pointer; transition: background .2s, border-color .2s; }
-.print-action:hover { background: #343044; border-color: #8f84bf; }
-.nav-action:hover { color: #fff; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 5px; }
-.hero { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 36px; padding: clamp(24px, 3.5vw, 46px); border: 1px solid var(--home-border); border-radius: 20px; background: var(--home-surface); }
-.profile-top { display: flex; align-items: center; gap: 20px; }
-.avatar { width: 88px; height: 88px; flex-shrink: 0; object-fit: cover; border: 3px solid #383440; border-radius: 50%; background: #23232b; }
-.eyebrow, .side-label { color: var(--home-muted); font: 10px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: 1.4px; }
-.hero h1 { margin: 4px 0 0; font-size: clamp(36px, 4vw, 52px); font-weight: 600; line-height: 1.2; letter-spacing: -2px; }
-.hero h1 .brand-dot { margin-left: 5px; }
-.title-code { margin-left: auto; align-self: flex-start; border: 1px solid #3b354b; border-radius: 6px; padding: 6px 10px; color: #c1bbee; font: 11px/1.5 ui-monospace, monospace; white-space: nowrap; }
-.title-row p { margin: 28px 0 14px; font-size: clamp(20px, 2.2vw, 28px); font-weight: 500; line-height: 1.6; }
-.title-row p span { margin-inline: 6px; color: var(--home-accent); }
-.profile-location { margin: 0 0 10px; color: #d3d1dc; font-size: 13px; }
-.profile-location, .print-location { display: flex; align-items: center; gap: 6px; }
-.profile-location svg { width: 16px; height: 16px; fill: currentColor; color: var(--home-accent); }
-.hero-intro { max-width: 620px; margin: 0; color: var(--home-muted); font-size: 13px; line-height: 1.9; }
-.hero-focus { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 0 12px 32px; border-left: 1px solid var(--home-border); }
-.hero-focus h2 { margin: 22px 0 12px; font-size: clamp(20px, 2vw, 26px); font-weight: 500; line-height: 1.6; }
-.hero-focus p { margin: 0 0 28px; color: var(--home-accent); font: 12px/1.8 ui-monospace, monospace; }
-.focus-note { display: flex; justify-content: space-between; gap: 20px; width: 100%; margin-top: auto; color: var(--home-muted); font-size: 12px; }
-.focus-note span { color: var(--home-accent); }
-.hero-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--home-border); }
-.contact-list { display: flex; flex-wrap: wrap; gap: 24px; }
-.contact-item { display: flex; align-items: center; gap: 10px; color: #d3d1dc; font: 12px/1.6 ui-monospace, monospace; }
-.contact-item svg { color: var(--home-accent); }
-.contact-item svg.icon-fill { fill: currentColor; stroke: none; }
-.contact-item small { display: block; margin-bottom: 4px; color: var(--home-muted); font: 10px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif; }
-.contact-item:hover { color: var(--home-accent); }
-.hero-metrics { display: flex; flex-shrink: 0; gap: 28px; }
-.metric strong { display: block; font: 500 26px/1.3 ui-monospace, monospace; }
-.metric strong span { color: var(--home-accent); font-size: 16px; }
-.metric small { display: block; margin-top: 5px; color: var(--home-muted); font-size: 10px; }
-.resume-content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 20px; margin-top: 40px; }
-.main-column, .side-column { min-width: 0; }
-.section-heading { min-height: 24px; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-.section-index, .side-heading > span { color: var(--home-accent); font: 11px ui-monospace, monospace; }
-.section-heading h2, .side-heading h2 { margin: 0; font-size: 16px; font-weight: 500; }
-.section-caption { margin-left: auto; color: var(--home-muted); font-size: 12px; }
-.experience-list { display: grid; gap: 16px; }
-.experience { position: relative; padding: 28px; border: 1px solid var(--home-border); border-radius: 20px; background: var(--home-surface); }
-.timeline-rail { position: absolute; right: 28px; bottom: 26px; }
-.timeline-index { color: var(--home-muted); font: 10px ui-monospace, monospace; }
-.timeline-dot { display: none; }
-.company-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--home-border); }
-.company-identity { min-width: 0; display: flex; align-items: center; gap: 12px; }
-.logo-wrap { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid #34333f; border-radius: 10px; background: #252630; }
-.logo-wrap img { width: 28px; height: 28px; object-fit: contain; }
-.company-header h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; line-height: 1.5; }
-.company-header p { margin: 0; color: var(--home-muted); font-size: 12px; }
-.company-header time { padding-top: 4px; color: var(--home-accent); white-space: nowrap; font: 11px/1.6 ui-monospace, monospace; }
-.project { padding-top: 22px; }
-.project + .project { margin-top: 22px; border-top: 1px solid var(--home-border); }
-.project-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.project-heading h4 { margin: 0; font-size: 14px; font-weight: 500; }
-.project-heading time { color: var(--home-muted); white-space: nowrap; font: 10px/1.6 ui-monospace, monospace; }
-.project-summary { margin: 12px 0; color: #c9c8d3; font-size: 13px; line-height: 1.85; }
-.project ul { list-style: none; margin: 0; padding: 0; }
-.project li { position: relative; margin: 8px 0; padding-left: 15px; color: var(--home-muted); font-size: 14px; line-height: 1.9; }
-.project li :deep(b) { color: #e8e6f2; font-weight: 600; }
-.project li::before { content: ""; position: absolute; left: 0; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: var(--home-accent); }
-.stack-list, .skill-tags { display: flex; flex-wrap: wrap; gap: 7px; }
-.stack-list { margin-top: 18px; padding-right: 24px; }
-.stack-list span, .skill-tags span { padding: 6px 9px; border-radius: 6px; background: #292a35; color: #c7c2f6; font: 10px/1.4 ui-monospace, monospace; }
-.side-column { display: grid; gap: 16px; padding-top: 40px; }
-.side-section { min-width: 0; padding: 26px; border: 1px solid var(--home-border); border-radius: 20px; background: var(--home-surface); }
-.intro-points { margin: 16px 0 20px; padding: 0; list-style: none; }
-.intro-points li { position: relative; margin: 8px 0; padding-left: 15px; color: var(--home-muted); font-size: 12px; line-height: 1.9; }
-.intro-points li::before { content: ""; position: absolute; left: 0; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: var(--home-accent); }
-.availability { display: flex; align-items: center; gap: 9px; color: #c9c8d3; font-size: 11px; }
-.availability span { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--home-accent); box-shadow: 0 0 0 4px #292a35; }
-.side-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
-.skill-group + .skill-group { margin-top: 20px; }
-.skill-group h3 { margin: 0 0 10px; color: var(--home-muted); font-size: 11px; font-weight: 400; }
-.education-card { display: flex; align-items: center; gap: 13px; }
-.education-card img { width: 42px; height: 42px; flex-shrink: 0; }
-.education-card time { color: var(--home-accent); font: 10px/1.6 ui-monospace, monospace; }
-.education-card h3 { margin: 6px 0; font-size: 15px; font-weight: 500; }
-.education-card p, .education-note { margin: 0; color: var(--home-muted); font-size: 11px; line-height: 1.8; }
-.education-note { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--home-border); }
-.credential-list { display: grid; gap: 10px; }
-.credential { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--home-border); border-radius: 9px; }
-.credential span { flex: 0 0 4em; text-align: center; white-space: nowrap; color: var(--home-accent); font-size: 10px; }
-.credential strong { font-size: 12px; font-weight: 400; }
-.philosophy-card > span { color: var(--home-muted); font: 10px/1.6 ui-monospace, monospace; letter-spacing: 1px; }
-.philosophy-card blockquote { margin: 16px 0 0; font-size: 17px; font-weight: 400; line-height: 1.8; }
-.resume-footer { min-height: 118px; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 40px; padding-block: 28px; border-top: 1px solid var(--home-border); }
-.resume-footer > div p { margin: 12px 0 0; color: var(--home-muted); font: 9px/1.6 ui-monospace, monospace; letter-spacing: 1px; }
-.footer-note { margin: 0; color: var(--home-muted); font-size: 12px; line-height: 1.8; }
 .print-resume { display: none; }
+.profile-location, .print-location { display: flex; align-items: center; gap: 6px; }
+.reading-nav, .resume-sheet { width: min(1180px, 88%); margin-inline: auto; }
+.reading-nav .print-action { cursor: pointer; background: transparent; border: 0; padding: 0; color: var(--home-accent); }
+@media (scripting: none) { .reading-nav .print-action { display: none; } }
+.reading-nav noscript { font-size: 12px; }
+.nav-action svg, .contact-item svg { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wordmark { font: 800 26px/1 var(--mono); letter-spacing: -.06em; color: #fff; }
+.brand-dot, .title-row span, .focus-note span, .metric span, .contact-item svg { color: var(--home-accent); }
+.resume-sheet { color: #c7cbce; font-size: 15px; line-height: 1.85; overflow-wrap: anywhere; }
+.resume-sheet :is(h1,h2,h3,h4,p,ul,blockquote) { margin: 0; padding: 0; }
+.resume-sheet :is(h1,h2,h3,h4), .resume-sheet :deep(b), .metric strong { color: #f7f5f1; }
+.hero, .hero-footer, .resume-content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(292px, 1fr); column-gap: clamp(42px, 6.5vw, 102px); }
+.hero { padding: clamp(40px, 5vw, 74px) 0; row-gap: 32px; align-items: center; }
+.profile-top, .title-row, .section-heading, .side-heading, .company-identity, .education-card, .resume-footer, .contact-item { display: flex; align-items: center; }
+.profile-top { gap: 26px; }
+.avatar { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 2px solid #ffb67a; box-shadow: 0 0 0 6px #101113, 0 0 0 7px #ff81486b, 0 0 38px #ff712335; margin: 7px; }
+.hero h1 { font-size: clamp(46px, 4.6vw, 72px); line-height: 1.2; letter-spacing: -.04em; }
+.hero h1 .brand-dot { margin-left: .08em; }
+.eyebrow, .side-label, .philosophy-card span { color: var(--home-accent); font: 600 13px/1.6 var(--mono); letter-spacing: .08em; }
+.title-row { gap: 18px; margin: 22px 0 8px; flex-wrap: wrap; }
+.title-row > p:first-child { font-size: clamp(19px, 2vw, 27px); font-weight: 600; color: white; line-height: 1.5; }
+.profile-location { color: var(--home-muted); font-size: 14px; white-space: nowrap; }
+.profile-location svg { width: 16px; height: 16px; fill: var(--cyan); }
+.hero-intro { max-width: 42em; text-wrap: pretty; font-size: 16px; }
+.hero-focus h2 { margin: 14px 0; font-size: clamp(26px, 2.6vw, 38px); line-height: 1.35; letter-spacing: -.04em; }
+.hero-focus h2 span { color: var(--home-accent); }
+.hero-focus p { color: var(--cyan); font-family: var(--mono); }
+.focus-note { color: var(--home-muted); font-size: 14px; }
+.hero-footer { grid-column: 1 / -1; align-items: center; }
+.contact-list { display: flex; gap: 8px 22px; flex-wrap: wrap; justify-content: space-between; }
+.contact-item { gap: 9px; min-height: 44px; color: inherit; font: 13px/1.65 var(--mono); }
+.contact-item svg.icon-fill { fill: currentColor; stroke: none; }
+.contact-item:hover { color: var(--cyan); }
+.contact-item small, .metric small { display: block; color: var(--home-muted); font: 12px/1.7 -apple-system, sans-serif; }
+.hero-metrics { display: flex; justify-content: space-between; gap: 10px; }
+.metric strong { font: 600 clamp(26px, 2.5vw, 34px)/1.4 var(--mono); letter-spacing: -.06em; }
+.metric span { font-size: .7em; }
+.resume-content { padding-top: 32px; }
+.section-heading, .side-heading { gap: 14px; margin-bottom: 26px; }
+.section-index, .side-heading span { color: var(--home-accent); font: 15px/1.5 var(--mono); }
+.section-heading h2, .side-heading h2 { font-size: 24px; line-height: 1.3; }
+.section-caption { color: var(--home-muted); font-size: 13px; }
+.experience { position: relative; }
+.experience + .experience { padding-top: 52px; }
+.experience:not(:last-child)::before { content: ""; position: absolute; width: 1px; top: 44px; bottom: -56px; left: 22px; background: linear-gradient(#ff804775, #75d5ca55 55%, #ff804775); }
+.company-header, .project-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 5px 16px; flex-wrap: wrap; }
+.company-header { align-items: center; }
+.company-identity { gap: 20px; }
+.company-identity h3 { font-size: 21px; line-height: 1.45; }
+.company-identity p { color: var(--home-muted); font-size: 14px; }
+.logo-wrap { position: relative; display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 50%; background: #fffaf1; box-shadow: 0 0 0 5px #101113; }
+.logo-wrap img { width: 31px; height: 31px; object-fit: contain; }
+.logo-wrap:has(.airia) { background: #143264; box-shadow: 0 0 0 2px #90e9fb, 0 0 30px #54c4ff40; }
+.logo-wrap img.airia { height: auto; aspect-ratio: 62 / 52; object-fit: cover; object-position: left; }
+time { color: var(--home-muted); font: 13px/1.6 var(--mono); }
+.company-header time, .education-card time { color: var(--cyan); }
+.project-list { margin-left: 64px; }
+.project { margin-top: 24px; }
+.project + .project { margin-top: 32px; }
+.project-heading h4 { font-size: 18px; line-height: 1.5; }
+.project .project-summary { margin: 8px 0 12px; }
+.resume-sheet ul { list-style: none; }
+.resume-sheet li { position: relative; padding-left: 16px; margin: 6px 0; }
+.resume-sheet li::before { content: ""; position: absolute; top: .8em; left: 0; height: 4px; width: 4px; border-radius: 50%; background: var(--home-accent); }
+.stack-list, .skill-tags { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--cyan); font: 13px/1.7 var(--mono); }
+.stack-list { margin-top: 14px; }
+.stack-list span::before { content: "#"; opacity: .55; }
+.side-section + .side-section { margin-top: 46px; }
+.intro-card .intro-points { margin: 14px 0; }
+.availability { color: var(--cyan); font-size: 14px; }
+.availability span { display: inline-block; width: 7px; height: 7px; background: currentColor; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 10px #62ffdc88; }
+.side-heading { margin-bottom: 20px; }
+.side-heading h2 { font-size: 21px; }
+.education-card { gap: 16px; }
+.education-card img { width: 50px; height: 50px; }
+.education-card h3 { font-size: 17px; }
+.side-section .education-note { margin: 12px 0 0; color: var(--home-muted); }
+.credential { display: flex; align-items: baseline; gap: 12px; margin: 8px 0; }
+.credential span { color: var(--cyan); font-size: 14px; min-width: 4em; }
+.credential strong { font-weight: 500; }
+.skill-group { margin-top: 16px; }
+.skill-group h3 { font-size: 15px; margin-bottom: 5px; }
+.skill-tags { color: #b9ced0; font-size: 14px; }
+.philosophy-card blockquote { margin-top: 12px; font-size: 19px; color: white; text-wrap: balance; }
+.resume-footer { gap: 24px; justify-content: space-between; padding: 72px 0 30px; font: 12px/1.8 var(--mono); color: var(--home-muted); }
+.resume-footer .footer-note { font-size: 13px; }
+@media (max-width: 1200px) {
+  .contact-list { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .company-header { display: block; }
+  .company-header time { margin-left: 64px; }
+}
+@media (max-width: 900px) {
+  .hero, .hero-footer, .resume-content { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .hero-focus { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 16px; }
+  .hero-focus h2 { grid-column: 1; grid-row: 2 / 4; margin: 6px 0; }
+  .hero-focus .eyebrow { grid-column: 1 / -1; }
+  .hero-metrics { justify-content: start; gap: 12%; }
+  .resume-content { padding-top: 12px; row-gap: 52px; }
+}
+@media (max-width: 600px) {
+  .reading-nav, .resume-sheet { width: calc(100% - 44px); }
+  .hero { padding: 28px 0 36px; gap: 22px; }
+  .avatar { width: 72px; height: 72px; }
+  .profile-top { gap: 16px; }
+  .title-row { gap: 4px 12px; margin-top: 18px; }
+  .hero-intro, .resume-sheet { font-size: 15px; }
+  .hero-focus { display: block; }
+  .hero-focus h2 { font-size: 21px; }
+  .hero-focus br { display: none; }
+  .hero-focus p, .focus-note { display: inline; font-size: 12px; }
+  .focus-note { margin-left: 10px; }
+  .hero-metrics { gap: 10px; justify-content: space-between; }
+  .contact-list { grid-template-columns: auto auto; gap: 0 10px; }
+  .contact-item { gap: 6px; font-size: 12px; }
+  .contact-item svg { width: 14px; height: 14px; }
+  .eyebrow, .side-label { font-size: 11px; }
+  .section-heading { flex-wrap: wrap; gap: 8px; }
+  .section-heading h2 { font-size: 22px; }
+  .section-caption { font-size: 12px; }
+  .company-identity { gap: 13px; }
+  .company-identity h3 { font-size: 18px; }
+  .company-header time { margin-left: 57px; }
+  .project-list { margin-left: 0; }
+  .experience::before { display: none; }
+  .resume-footer { display: block; }
+}
+@media (max-width: 365px) {
+  .company-identity h3 { font-size: 16px; text-wrap: balance; }
+  .contact-item svg { display: none; }
+  .contact-item { font-size: 11.5px; }
+  .metric small { font-size: 11px; }
+  .hero-focus h2 { font-size: 18px; }
+  .focus-note { display: block; margin-left: 0; }
+}
 
-@media (max-width: 1100px) {
-    .hero-footer { align-items: flex-start; flex-direction: column; }
-    .hero-metrics { width: 100%; gap: 0; padding-top: 20px; border-top: 1px solid var(--home-border); }
-    .metric { flex: 1; }
-    .company-header { flex-direction: column; gap: 12px; }
-    .side-section { padding: 22px; }
-    .title-code { display: none; }
-}
-@media (max-width: 760px) {
-    .site-header { min-height: 76px; }
-    .header-note { display: none; }
-    .site-header nav { gap: 16px; }
-    .hero { grid-template-columns: minmax(0, 1fr); }
-    .hero-focus { margin-top: 24px; padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--home-border); }
-    .hero-focus h2 { margin: 12px 0 8px; font-size: 20px; }
-    .hero-focus h2 br { display: none; }
-    .hero-focus p { margin-bottom: 18px; }
-    .hero-footer { margin-top: 24px; }
-    .contact-list { width: 100%; gap: 20px 28px; }
-    .resume-content { grid-template-columns: minmax(0, 1fr); margin-top: 30px; }
-    .side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 0; }
-    .side-section:first-child, .side-section:last-child { grid-column: 1 / -1; }
-    .section-caption { display: none; }
-    .resume-footer { margin-top: 30px; }
-}
-@media (max-width: 480px) {
-    .site-header { gap: 12px; }
-    .site-header nav { gap: 12px; }
-    .nav-action { gap: 6px; font-size: 12px; }
-    .print-action { padding: 9px 10px; }
-    .avatar { width: 72px; height: 72px; }
-    .profile-top { gap: 16px; }
-    .title-row p { font-size: 18px; }
-    .title-row p span { margin-inline: 2px; }
-    .hero-metrics { gap: 12px; }
-    .metric strong { font-size: 24px; }
-    .experience { padding: 22px; }
-    .project-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
-    .company-header h3 { font-size: 15px; }
-    .side-column { grid-template-columns: minmax(0, 1fr); }
-    .resume-footer { align-items: flex-start; flex-direction: column; gap: 20px; }
-}
-
-/* Keep the compact A4 layout while sharing the screen palette. */
 /* Safari 等忽略 @page margin:0 的浏览器：可打印区域更小，等比缩小保证仍是一页
    （zoom 影响布局本身；Chrome/Firefox 走 @page margin:0 不触发此规则） */
 @media print and (max-width: 780px) {
@@ -640,12 +607,12 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
     :global(html), :global(body), :global(#app) {
         margin: 0 !important;
         padding: 0 !important;
-        background: #f7f7f4 !important;
+        background: #fff !important;
         color-scheme: light;
     }
     :global(body) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .resume-page { max-width: 210mm; min-height: 0; padding: 0; }
-    .site-header, .screen-resume { display: none !important; }
+    .reading-nav, .screen-resume { display: none !important; }
     .print-resume {
         /* 不写死 210mm：浏览器忽略 @page margin:0 时自适应可打印宽度，避免横向裁切 */
         width: auto;
@@ -656,23 +623,22 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
         display: flex;
         flex-direction: column;
         gap: 2mm;
-        --print-bg: #f7f7f4;
+        --print-bg: #fff;
         --print-surface: #ffffff;
         --print-ink: #17171a;
         --print-text: #4d4c55;
         --print-muted: #55545f;
         --print-border: #d9d9df;
-        --print-accent: #5f59c9;
-        --print-chip: #eeedf7;
-        --print-chip-text: #514d91;
+        --print-accent: #9c3b0a;
+        --print-chip: #fff3eb;
+        --print-chip-text: #854422;
         --print-logo: #f0f0f4;
         color: var(--print-ink);
         background: var(--print-bg);
-        font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+        /* Chromium can encode common PingFang glyphs as Kangxi radicals on copy. */
+        font-family: Arial, "Arial Unicode MS", "Microsoft YaHei", "PingFang SC", sans-serif;
     }
     .print-header, .print-job, .print-side-card {
-        border: .25mm solid var(--print-border);
-        border-radius: 3mm;
         background: var(--print-surface);
         break-inside: avoid;
     }
@@ -684,9 +650,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
         grid-template-columns: auto minmax(0, 1fr) 51mm;
         gap: 4mm;
     }
-    .print-header::after { content: ""; position: absolute; right: 2mm; top: -23mm; width: 43mm; height: 43mm; border: 5mm solid rgba(95,89,201,.07); border-radius: 50%; }
+    .print-header { border-bottom: .4mm solid var(--print-border); }
     .print-header > div { position: relative; z-index: 1; }
-    .print-avatar { position: relative; z-index: 1; width: 16mm; height: 16mm; align-self: center; object-fit: cover; border: .6mm solid #e0dcf0; border-radius: 50%; background: #fff; }
+    .print-avatar { position: relative; z-index: 1; width: 16mm; height: 16mm; align-self: center; object-fit: cover; border: .6mm solid #ffc69e; border-radius: 50%; background: #fff; }
     .print-kicker { margin: 0 0 2mm; color: var(--print-accent); font: 600 6pt/1.5 ui-monospace, monospace; letter-spacing: .1em; }
     .print-header h1 { margin: 0 0 1.6mm; font-size: 24pt; font-weight: 600; line-height: 1.1; }
     .print-header h1 span, .print-header h2 span { color: var(--print-accent); }
@@ -720,18 +686,19 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
     .print-section-title h2 { margin: 0; font-size: 9.2pt; font-weight: 500; line-height: 1.2; }
     .print-section-title i { height: .25mm; flex: 1; background: linear-gradient(90deg, var(--print-border), transparent); }
     .print-job { margin-bottom: 0; padding: 2.5mm 3mm; border-left: 1mm solid var(--job-accent, var(--print-accent)); background: var(--print-surface); }
-    .print-job-hontor { --job-accent: #6758c7; --job-tint: #f5f2ff; }
-    .print-job-huawei { --job-accent: #d64058; --job-tint: #fff3f3; }
-    .print-job-rich { --job-accent: #2f81c5; --job-tint: #f1f7fc; }
+    .print-job-hontor { --job-accent: #9c3b0a; --job-tint: #fff3eb; }
+    .print-job-huawei { --job-accent: #13726d; --job-tint: #fff3f3; }
+    .print-job-rich { --job-accent: #13726d; --job-tint: #f1f7fc; }
     .print-job-asiainfo { --job-accent: #df7c2e; --job-tint: #fff6ed; }
     .print-job:last-child { margin-bottom: 0; }
     .print-job header { display: flex; justify-content: space-between; align-items: center; gap: 2mm; margin-bottom: 1.5mm; padding-bottom: 1.2mm; border-bottom: .25mm solid var(--print-border); }
     .print-company { min-width: 0; display: flex; align-items: center; gap: 2mm; }
     .print-company-logo { width: 6.4mm; height: 6.4mm; flex: 0 0 6.4mm; padding: 1mm; display: grid; place-items: center; border-radius: 1.5mm; background: var(--job-tint, var(--print-logo)); }
     .print-company-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .print-job-hontor .print-company-logo img { height: auto; aspect-ratio: 62 / 52; object-fit: cover; object-position: left; filter: brightness(.15); }
     .print-job header h3 { color: var(--print-ink); margin: 0 0 .8mm; font-size: 9pt; font-weight: 600; line-height: 1.4; }
     .print-job header p { margin: 0; color: var(--print-muted); font-size: 7.5pt; }
-    .print-job time { color: var(--print-muted); white-space: nowrap; font: 7.5pt/1.4 ui-monospace, monospace; }
+    .print-job time { color: var(--print-muted); white-space: nowrap; font: 7.5pt/1.4 ui-monospace, "Arial Unicode MS", monospace; }
     .print-job h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 2mm; margin: 1.6mm 0 1.2mm; font-size: 8pt; font-weight: 500; }
     .print-job h4 span { color: var(--print-muted); white-space: nowrap; font: 5.6pt/1.4 ui-monospace, monospace; }
     .print-job h4.print-subproject { margin-top: 2mm; padding-top: 1.6mm; border-top: .25mm solid var(--print-border); }
@@ -740,7 +707,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
     .print-job li::before { content: ""; position: absolute; left: .2mm; top: 1.5mm; width: .7mm; height: .7mm; border-radius: 50%; background: var(--job-accent, var(--print-accent)); }
     .print-job li :deep(b) { color: var(--print-ink); font-weight: 600; }
     .print-side { display: flex; flex-direction: column; gap: 2.2mm; }
-    .print-side-card { padding: 3mm; background: #fffefd; }
+    .print-side-card { padding: 3mm; background: #fff; }
     .print-skills { display: grid; gap: 1.5mm; }
     .print-skills h3 { margin: 0 0 1.2mm; color: var(--print-muted); font-size: 8pt; font-weight: 600; }
     .print-skills ul { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2mm; list-style: none; margin: 0; padding: 0; color: var(--print-text); font-size: 8pt; line-height: 1.55; }
@@ -754,7 +721,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--home-accent); o
     .print-education p, .print-award { margin: 0; color: var(--print-muted); font-size: 7.5pt; line-height: 1.6; }
     .print-award { margin-top: 2mm; padding-top: 1.6mm; border-top: .25mm solid var(--print-border); }
     .print-credentials { display: grid; gap: 1.5mm; }
-    .print-credentials p { margin: 0; padding: 1.8mm 1.4mm; display: flex; align-items: center; gap: 1mm; border: .25mm solid var(--print-border); border-radius: 1.5mm; font-size: 7.5pt; }
+    .print-credentials p { margin: 0; padding: 1.8mm 1.4mm; display: flex; align-items: center; gap: 1mm; font-size: 7.5pt; }
     .print-credentials span { flex: 0 0 4em; text-align: center; white-space: nowrap; color: var(--print-accent); font-size: 7.5pt; }
     .print-quote p { margin: 0; font-size: 8.4pt; line-height: 1.6; }
     .print-footer { margin-top: 1mm; padding-top: 2mm; display: flex; align-items: center; justify-content: space-between; gap: 4mm; border-top: .25mm solid var(--print-border); background: var(--print-bg); }

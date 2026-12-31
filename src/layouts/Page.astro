@@ -1,5 +1,6 @@
 ---
 import '../style.css';
+import '../theme.css';
 const { title = '42tr · 个人主页', description = '42tr 的个人主页：全栈开发、系统架构与 AI 探索。', ogImage } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = ogImage ? new URL(ogImage, Astro.site) : undefined;
@@ -11,7 +12,7 @@ const ogImageUrl = ogImage ? new URL(ogImage, Astro.site) : undefined;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#111216" />
+    <meta name="theme-color" content="#101113" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/star.png" type="image/png" />
     <link rel="alternate" type="application/rss+xml" title="42tr 博客 RSS" href="/blog/rss.xml" />

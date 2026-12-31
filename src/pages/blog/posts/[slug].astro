@@ -8,22 +8,24 @@ export async function getStaticPaths() {
   return (await getPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
 }
 const { post } = Astro.props;
+const topic = post.tags[0];
+const [headline, ...subtitle] = post.title.split(' —— ');
 const hasToc = post.toc.length > 0;
+// Give the reader control before loading a looping demo, including without JS.
+const article = post.html.replaceAll('<video autoplay ', '<video controls data-demo ');
 ---
 <Blog title={`${post.title} | 42tr`} description={post.summary || post.title}>
   <div class="page page-detail">
-    <Header />
-    <a class="back-link" href="/blog">← 所有文章</a>
-    <main class="detail-layout">
+    <Header detail />
+    <div class="reading-track" aria-hidden="true" hidden><span></span></div>
+    <main class:list={["detail-layout", { "with-toc": hasToc }]}>
       <article class="post-detail">
         <header class="detail-header">
-          <p class="detail-kicker">FIELD NOTES / 技术札记</p>
-          <h1 class="detail-title">{post.title}</h1>
-          {post.summary && <p class="detail-summary">{post.summary}</p>}
+          <h1 class="detail-title">{headline}{subtitle.length > 0 && <small> —— {subtitle.join(' —— ')}</small>}</h1>
           <div class="detail-meta">
             <time datetime={post.date}>{post.date}</time>
             <span class="detail-views" data-blog-views={post.slug} hidden></span>
-            {post.tags.map((tag) => <span class="tag">{tag}</span>)}
+            {topic && !post.title.toLowerCase().includes(topic.toLowerCase()) && <span class="tag">{topic}</span>}
           </div>
         </header>
         {hasToc && (
@@ -32,11 +34,11 @@ const hasToc = post.toc.length > 0;
             <BlogToc headings={post.toc} />
           </details>
         )}
-        <div class="markdown-body" set:html={post.html} />
+        <div class="markdown-body" set:html={article} />
       </article>
       {hasToc && (
         <aside class="detail-aside">
-          <p class="toc-title">文章目录</p>
+          <p class="toc-title">文章目录 <span>{post.toc.length} 节</span></p>
           <BlogToc headings={post.toc} />
         </aside>
       )}
@@ -44,3 +46,74 @@ const hasToc = post.toc.length > 0;
     <Footer />
   </div>
 </Blog>
+
+<script>
+  const body = document.querySelector('.markdown-body');
+  const demos = body.querySelectorAll('video[data-demo]');
+  if (demos.length) {
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting && motion.matches) target.play().catch(() => {});
+        else target.pause();
+      }
+    });
+    function updateMotion() {
+      for (const demo of demos) {
+        if (motion.matches) observer.observe(demo);
+        else { observer.unobserve(demo); demo.pause(); }
+      }
+    }
+    motion.addEventListener('change', updateMotion);
+    updateMotion();
+  }
+  const tables = body.querySelectorAll('table');
+  if (tables.length) new ResizeObserver(() => {
+    for (const table of tables) table.tabIndex = table.scrollWidth > table.clientWidth ? 0 : -1;
+  }).observe(body);
+
+  // The progress indicator follows the article, including late-loading media.
+  const progress = document.querySelector('.reading-track');
+  const article = document.querySelector('.post-detail');
+  let frame = 0;
+  function updateReading() {
+    frame = 0;
+    const bottom = article.getBoundingClientRect().bottom;
+    const range = bottom + scrollY - innerHeight;
+    progress.hidden = range <= 0;
+    if (range > 0) progress.style.setProperty('--read', Math.min(1, Math.max(0, scrollY / range)) * 100 + '%');
+    trackSection();
+  }
+  function queueReading() {
+    if (!frame) frame = requestAnimationFrame(updateReading);
+  }
+
+  // Keep the active heading visible inside the sidebar without scrolling the page.
+  const aside = document.querySelector('.detail-aside');
+  const nav = aside?.querySelector('.toc');
+  const links = nav ? [...nav.querySelectorAll('a')] : [];
+  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+  const count = aside?.querySelector('.toc-title span');
+  let current;
+  function trackSection() {
+    if (!aside?.offsetWidth) return;
+    const index = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+      ? sections.length - 1
+      : sections.findLastIndex(section => section.getBoundingClientRect().top <= 72);
+    const next = links[index];
+    if (current === next) return;
+    current?.removeAttribute('aria-current');
+    current = next;
+    count.textContent = next ? `${index + 1} / ${links.length}` : `${links.length} 节`;
+    if (!current) return;
+    current.setAttribute('aria-current', 'location');
+    if (nav.contains(document.activeElement)) return;
+    const link = current.getBoundingClientRect();
+    const box = nav.getBoundingClientRect();
+    if (link.top < box.top || link.bottom > box.bottom) nav.scrollTop += link.top - box.top - box.height / 3;
+  }
+  window.addEventListener('scroll', queueReading, { passive: true });
+  window.addEventListener('resize', queueReading);
+  new ResizeObserver(queueReading).observe(article);
+  updateReading();
+</script>

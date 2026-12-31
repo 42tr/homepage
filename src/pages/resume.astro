@@ -1,6 +1,7 @@
 ---
 import Page from '../layouts/Page.astro';
 import Resume from '../views/Resume.vue';
+import ResumePreview from '../components/ResumePreview.astro';
 
 const site = Astro.site ?? new URL('https://42tr.cn');
 const jsonLd = {
@@ -23,12 +24,5 @@ const jsonLd = {
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
   <Resume />
+  <ResumePreview />
 </Page>
-<script>
-  document.querySelector('[data-print-resume]')?.addEventListener('click', () => window.print());
-</script>
-<noscript>
-  <div style="position:fixed;top:0;left:0;right:0;z-index:10;padding:8px 16px;background:#23232d;color:#bfc0cc;font-size:12px;text-align:center">
-    JavaScript 已禁用，导出 PDF 请直接使用浏览器打印（Ctrl+P / ⌘P）
-  </div>
-</noscript>

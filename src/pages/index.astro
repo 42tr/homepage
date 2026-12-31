@@ -2,35 +2,137 @@
 import Page from '../layouts/Page.astro';
 import Home from '../views/Home.vue';
 ---
-<Page><Home /></Page>
+<Page>
+  <Home />
+  <!-- Paint local time without waiting for the interactive module. -->
+  <script is:inline>
+    document.querySelector('.identity-time').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  </script>
+</Page>
 <script>
-  const clock = document.querySelector('.clock-card');
-  if (clock) {
-    const time = clock.querySelector('.time');
-    const date = clock.querySelector('.date');
-    const week = clock.querySelector('.week');
-    const greeting = clock.querySelector('.greeting');
-    const update = () => {
-      const now = new Date();
-      time.textContent = now.toLocaleTimeString('zh-CN', { hour12: false });
-      date.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
-      week.textContent = `星期${'日一二三四五六'[now.getDay()]}`;
+  import { setupGraph } from '../lib/explore-graph.js';
+  const intro = document.querySelector('.intro-grid');
+  const terminal = intro.querySelector('.terminal-switch');
+  const screens = terminal.querySelectorAll('[data-screen]');
+  const status = intro.querySelector('#display-status');
+  const homeStatus = status.textContent;
+  const preview = terminal.querySelector('.link-preview');
+  const identityTime = terminal.querySelector('.identity-time');
+  const calendar = terminal.querySelector('.calendar');
+  const formatTime = new Intl.DateTimeFormat('zh-CN', {
+    hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+  const month = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
+  let timer;
+  function syncDisplay() {
+    clearTimeout(timer);
+    if (document.hidden || !preview.hidden) return;
+    const now = new Date();
+    if (!identityTime.parentElement.hidden) {
+      identityTime.textContent = formatTime.format(now);
+      timer = setTimeout(syncDisplay, 1000 - now.getMilliseconds());
+    } else if (!calendar.hidden) {
+      calendar.querySelector('.day').textContent = String(now.getDate()).padStart(2, '0');
+      calendar.querySelector('.weekday').textContent = weekday.format(now);
+      calendar.querySelector('.month').textContent = month.format(now);
+      calendar.style.setProperty('--weekday', String((now.getDay() + 6) % 7));
       const hour = now.getHours();
-      greeting.textContent = hour < 6 ? '夜深了' : hour < 9 ? '早上好' : hour < 12 ? '上午好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
-    };
-    update();
-    let timer = setInterval(update, 1000);
-    document.addEventListener('visibilitychange', () => {
-      clearInterval(timer);
-      if (!document.hidden) { update(); timer = setInterval(update, 1000); }
-    });
+      calendar.querySelector('.display-greeting').textContent =
+        hour < 5 ? 'Up late?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+      const description = '当前屏幕为日历，' + now.toLocaleDateString('zh-CN', { dateStyle: 'full' });
+      if (status.textContent !== description) status.textContent = description;
+      // Both the greeting and the date change on a local hour boundary.
+      const nextHour = new Date(now);
+      nextHour.setHours(hour + 1, 0, 0, 0);
+      timer = setTimeout(syncDisplay, nextHour.getTime() - now.getTime());
+    }
   }
-  const leetcode = document.querySelector('.leetcode-card');
+  syncDisplay();
+  document.addEventListener('visibilitychange', syncDisplay);
+  setupGraph(document.querySelector('.knowledge'));
+
+  const model = intro.querySelector('.model');
+  function ignite(on) {
+    model.setAttribute('aria-pressed', String(on));
+    model.title = on ? '熄火' : '点火';
+  }
+  model.disabled = false;
+  ignite(false);
+  model.addEventListener('click', () => ignite(model.getAttribute('aria-pressed') !== 'true'));
+  model.addEventListener('keydown', event => {
+    if (event.key === 'Escape') ignite(false);
+  });
+
+  let mode = 0;
+  terminal.disabled = false;
+  terminal.addEventListener('click', () => {
+    preview.hidden = true;
+    screens[mode].setAttribute('hidden', '');
+    mode = (mode + 1) % screens.length;
+    screens[mode].removeAttribute('hidden');
+    terminal.setAttribute('aria-describedby', mode === 0 ? 'display-status local-clock' : 'display-status');
+    if (calendar.hidden) {
+      status.textContent = mode === 0 ? homeStatus : `当前屏幕为${screens[mode].dataset.screen}`;
+    }
+    syncDisplay();
+  });
+
+  // Borrow each link's icon and label without changing the selected screen.
+  for (const link of intro.querySelectorAll('[data-preview]')) {
+    const show = () => {
+      preview.replaceChildren(link.firstElementChild.cloneNode(true), link.dataset.preview);
+      preview.hidden = false;
+      clearTimeout(timer);
+    };
+    const hide = () => {
+      if (preview.hidden) return;
+      preview.hidden = true;
+      syncDisplay();
+    };
+    link.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') show();
+    });
+    link.addEventListener('pointerleave', hide);
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) show();
+    });
+    link.addEventListener('blur', hide);
+  }
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const face = terminal.querySelector('.face');
+  const offset = (n) => Math.max(-1, Math.min(1, n - .5)) * 7 + '%';
+  let frame;
+  const centerFace = () => {
+    cancelAnimationFrame(frame);
+    face.style.removeProperty('--look-x');
+    face.style.removeProperty('--look-y');
+  };
+  intro.addEventListener('pointermove', (event) => {
+    if (face.hasAttribute('hidden') || !preview.hidden || !motion.matches || event.pointerType === 'touch') return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const { left, top, width, height } = face.getBoundingClientRect();
+      if (!width || !height) return;
+      face.style.setProperty('--look-x', offset((event.clientX - left) / width));
+      face.style.setProperty('--look-y', offset((event.clientY - top) / height));
+    });
+  });
+  intro.addEventListener('pointerleave', centerFace);
+  motion.addEventListener('change', centerFace);
+
+  const signals = intro.querySelector('.signals');
+  const visibility = new IntersectionObserver(([entry]) => {
+    signals.classList.toggle('is-visible', entry.isIntersecting);
+  });
+  visibility.observe(signals);
+
+  const leetcode = document.querySelector('.knowledge');
   if (leetcode) {
     // The card renders the build-time snapshot; the backend refreshes it every 10 minutes.
     const node = (selector) => leetcode.querySelector(selector);
     const whole = (value) => Number.isSafeInteger(value) && value >= 0 ? value : null;
-    fetch('/api/leetcode', { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+    fetch(import.meta.env.DEV ? '/api/leetcode.json' : '/api/leetcode', { cache: 'no-store', signal: AbortSignal.timeout(15000) })
       .then((response) => response.ok ? response.json() : Promise.reject())
       .then((snapshot) => {
         const total = whole(snapshot.question_total);
@@ -43,8 +145,6 @@ import Home from '../views/Home.vue';
         }
         const questions = node('[data-leetcode="questions"]');
         if (questions) questions.textContent = `${solved} / ${total}`;
-        const fill = node('[data-leetcode-fill]');
-        if (fill) fill.style.width = `${Math.round(solved / total * 100)}%`;
         const rating = whole(snapshot.rating);
         const ring = node('[data-leetcode-ring]');
         if (rating !== null && ring) ring.setAttribute('stroke-dasharray', `${rating / 3000 * 326.73} 326.73`);

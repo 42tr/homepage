@@ -1,6 +1,6 @@
 # homepage
 
-42tr 的独立个人网站，包含主页、简历、51 篇 Markdown 博客、RSS、阅读计数和 LeetCode 数据。Astro 在构建时生成完整 HTML，Rust Axum 二进制在编译时用 `rust-embed` 嵌入这些静态资源，同时提供阅读计数和 LeetCode 接口。运行时只有一个进程和一个 `/data` 数据卷，不依赖 x 或 Firefly。
+42tr 的独立个人网站，包含主页、简历、52 篇 Markdown 博客、RSS、阅读计数和 LeetCode 数据。Astro 在构建时生成完整 HTML，Rust Axum 二进制在编译时用 `rust-embed` 嵌入这些静态资源，同时提供阅读计数和 LeetCode 接口。运行时只有一个进程和一个 `/data` 数据卷，不依赖 x 或 Firefly。
 
 ## 本地开发与构建
 
@@ -8,6 +8,7 @@
 
 ```sh
 npm ci
+npx playwright install chromium
 npm run update:leetcode
 npm run dev
 ```
@@ -21,12 +22,15 @@ cargo test --manifest-path backend/Cargo.toml
 npm run preview
 ```
 
+`npm run build` 会用本机 Chromium 将简历的打印版生成单页 `dist/resume.pdf`。构建机需安装中文字体（Linux 可用 `fonts-noto-cjk`）。开发时首次打开预览会按需生成文件，部署后只需静态资源。
+
 `npm run build` 使用仓库内的 `data/leetcode.json`，保证离线也能构建；这份快照既是首屏内容，也是 Axum 后端的初始种子，`npm run update:leetcode` 手动刷新它。`SITE_URL` 默认为 `https://42tr.cn`，`LEETCODE_USER_SLUG` 默认为 `U72xhfFR3l`，由后端在运行时读取。数据库默认位于 `/data/blog-views.sqlite3`，可用 `DATA_DIR` 调整。
 
 | 路径 | 内容 |
 | --- | --- |
 | `/` | 个人主页、技能、经历与 LeetCode 数据 |
-| `/resume` | 简历，支持浏览器打印为一页 A4 PDF |
+| `/resume` | 简历，支持预览、下载与打印 |
+| `/resume.pdf` | 构建时生成的单页 A4 简历 |
 | `/blog` | 博客列表 |
 | `/blog/posts/<slug>` | 博客文章，保持原文章路径 |
 | `/blog/rss.xml` | 包含全文及绝对媒体链接的 RSS |
@@ -37,7 +41,7 @@ npm run preview
 
 ## 内容与实现
 
-- 主页和简历保留原布局，直接输出 HTML；关闭 JavaScript 仍能阅读。时钟、技能展开/收起和打印使用少量原生脚本，无浏览器框架或接口依赖。
+- 主页、博客和简历直接输出 HTML，关闭 JavaScript 仍能阅读。原生脚本提供终端切屏、图谱节点探索和文章进度反馈。简历预览按需加载本地 PDF.js，预览与下载共用同一份 PDF。
 - 文章位于 `posts/*.md`，图片和视频位于 `public/blog/images/`。动图使用 MP4（H.264）加 AV1 WebM 双份 `<source>`，并带 poster 首帧，不再使用 GIF。Front matter 包含 `title`、`date`、可选 `tags` 和 `summary`。文章按日期降序排列。
 - Markdown、代码高亮和目录在构建时生成，目录使用解析后的标题，避免把代码块内的标题误认为章节。未知语言退回转义后的普通文本。
 - RSS 包含全文，站内图片和视频地址转换为绝对地址。站点 canonical 和 RSS 地址使用 `SITE_URL`。

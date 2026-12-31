@@ -30,6 +30,10 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - name: Install Chromium and Chinese fonts for the A4 resume
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
       - run: npm run build
       - run: npm run verify
       - name: Use official crates.io registry
@@ -65,8 +69,6 @@ jobs:
           curl --fail --silent http://127.0.0.1:8080/health >/dev/null
           node scripts/verify-http.mjs http://127.0.0.1:8080
           node scripts/verify-views.mjs http://127.0.0.1:8080
-      - name: Install browser
-        run: npx playwright install --with-deps chromium
       - name: Verify browser interactions and print layout
         env:
           BASE_URL: http://127.0.0.1:8080

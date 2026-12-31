@@ -9,6 +9,8 @@ assert.match(home, /把想法/);
 assert.match(home, /LeetCode/);
 assert.match(resume, /工作经历/);
 assert.match(resume, /data-print-resume/);
+assert.match(resume, /href="\/resume\.pdf"/);
+assert.equal((await readFile(new URL('resume.pdf', root))).subarray(0, 5).toString(), '%PDF-');
 assert.doesNotMatch(home + resume, /astro-island|<router-link|<RouterLink|\/api\/auth|axios/);
 for (const image of (home + resume).matchAll(/<img\b([^>]*)>/g)) {
   const src = image[1].match(/\bsrc="([^"]+)"/)?.[1];

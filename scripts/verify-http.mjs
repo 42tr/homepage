@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 const base = process.argv[2] || 'http://127.0.0.1:8080';
 for (const [path, status, type] of [
   ['/', 200, 'text/html'], ['/resume', 200, 'text/html'], ['/resume/', 200, 'text/html'],
+  ['/resume.pdf', 200, 'application/pdf'],
   ['/blog', 200, 'text/html'], ['/blog/', 200, 'text/html'], ['/blog/posts/post-56', 200, 'text/html'],
   ['/blog/rss.xml', 200, /(?:xml|rss)/], ['/api/leetcode', 200, 'application/json'],
   ['/api/leetcode.json', 200, 'application/json'],

@@ -2,31 +2,85 @@
 import Blog from '../../layouts/Blog.astro';
 import Header from '../../components/BlogHeader.astro';
 import Footer from '../../components/BlogFooter.astro';
+import BlogSignal from '../../components/BlogSignal.astro';
 import { getPosts } from '../../lib/posts.mjs';
+
 const posts = await getPosts();
+const [latest, ...archive] = posts;
+// Each point links to the first entry in that month, including the lead story.
+const years = new Map();
+const anchors = new Map();
+for (const post of posts) {
+  const [year, month] = post.date.split('-');
+  const firstOfYear = !years.has(year);
+  if (firstOfYear) years.set(year, Array.from({ length: 12 }, () => []));
+  const articles = years.get(year)[Number(month) - 1];
+  if (!articles.length) anchors.set(post.slug, firstOfYear ? 'year-' + year : 'month-' + year + '-' + month);
+  articles.push(post);
+}
+const peak = Math.max(...Array.from(years.values()).flat().map(month => month.length));
+const level = count => 38 - Math.sqrt(count / peak) * 34;
+const report = latest.slug === 'post-57' && latest.title.includes('No route to host');
+const [headline, ...subtitle] = latest.title.split(' —— ');
+const [intro, rest] = headline.split('No route to host');
 ---
-<Blog><div class="page"><Header />
-  <section class="site-intro" aria-labelledby="blog-title">
-    <div class="intro-copy"><p class="kicker">CONSTELLATION ARCHIVE</p><h1 id="blog-title">在问题之间，<br /><span>寻找连接。</span></h1><p class="site-description">把软件实践、系统观察和 AI 探索，整理成一张可以不断扩展的个人星图。</p></div>
-    <aside class="intro-aside">
-      <strong>NOW TRACKING</strong>
-      <span>systems / rust</span><span>agents / search</span>
-      <span class="tracking-count">notes: <em>{posts.length} signals</em></span>
-    </aside>
-  </section>
-  <section class="archive">
-    <aside class="archive-aside">
-      <strong>ARCHIVE / 文章轨迹</strong>
-      <span class="archive-count">共 {posts.length} 篇</span>
-      <div class="archive-legend"><em>POST TIMELINE</em><span>按时间记录每一次<br />真实的实践与思考。</span></div>
-    </aside>
-    <div class="stream"><main class="post-list">{posts.map((post, index) => (
-      <a class="post-card" href={`/blog/posts/${post.slug}`}>
-        <span class="post-index">{String(index + 1).padStart(2, '0')}</span><div class="post-copy"><h2 class="post-title">{post.title}</h2>
-          {post.summary && <p class="post-summary">{post.summary}</p>}
-          <div class="post-tags">{post.tags.map((tag) => <span class="tag">{tag}</span>)}</div>
-        </div><time class="post-date" datetime={post.date}>{post.date}</time><span class="post-trailing"><span class="post-views" data-blog-views={post.slug} hidden></span><span class="post-arrow" aria-hidden="true">↗</span></span>
+<Blog>
+  <div class="page archive">
+    <Header count={posts.length} />
+    <main>
+      <a class="post-row feature" id={anchors.get(latest.slug)} href={`/blog/posts/${latest.slug}`}>
+        <div class="feature-copy">
+          <div class="feature-meta">
+            <span>最新发布</span>
+            <time class="post-date" datetime={latest.date}>{latest.date}</time>
+            <span class="post-views" data-blog-views={latest.slug} hidden></span>
+          </div>
+          <h2 class="post-title">{report ? <>{intro}<em>No route to host</em>{rest}</> : headline}
+            {subtitle.length > 0 && <small>—— {subtitle.join(' —— ')}</small>}
+          </h2>
+          <span class="read-link">阅读文章 <span aria-hidden="true">⟶</span></span>
+        </div>
+        <BlogSignal report={report} />
       </a>
-    ))}</main></div>
-  </section><Footer />
-</div></Blog>
+      <a class="skip-dates" href="#all-posts">跳过时间轴</a>
+      <nav class="timeline" aria-label="按发文月份跳转">
+        {Array.from(years, ([year, months]) => (
+          <div class="trace">
+            <span class="years">
+              <a href={`#year-${year}`} aria-label={`${year} 年，${months.flat().length} 篇`}>{year}
+                <small>{months.flat().length} 篇</small>
+              </a>
+            </span>
+            <div class="samples">
+              <svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
+                <polyline points={months.map((articles, i) => `${10*i + 5},${level(articles.length)}`).join(' ')} />
+              </svg>
+              {months.map((articles, i) => {
+                const count = articles.length;
+                const month = String(i + 1).padStart(2, '0');
+                if (!count) return <span class="sample empty" aria-hidden="true">{month}</span>;
+                const caption = `${year} 年 ${i + 1} 月 · ${count} 篇`;
+                return (
+                  <a class:list={['sample', { newest: articles[0] === latest }]} href={`#${anchors.get(articles[0].slug)}`}
+                     aria-label={caption} style={`--level:${level(count)}px`}>
+                    {month}
+                    <span class="tooltip" aria-hidden="true">{caption}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div class="post-list" id="all-posts">{archive.map(post => (
+        <a class="post-row" href={`/blog/posts/${post.slug}`}
+          id={anchors.get(post.slug)}>
+          <time class="post-date" datetime={post.date}>{post.date}</time>
+          <h2 class="post-title">{post.title}</h2>
+          <span class="post-views" data-blog-views={post.slug} hidden></span>
+        </a>
+      ))}</div>
+    </main>
+    <Footer />
+  </div>
+</Blog>
