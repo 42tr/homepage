@@ -16,7 +16,7 @@ test('home content is visible without JavaScript', async ({ browser, baseURL }) 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(baseURL);
-  await expect(page.locator('h1')).toContainText('把想法');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('42tr 的个人主页');
   await expect(page.locator('.masthead, .brand, .clock-card')).toHaveCount(0);
   await expect(page.locator('.terminal-switch')).toBeDisabled();
   await expect(page.locator('.signature')).toContainText('42tr');
@@ -27,7 +27,7 @@ test('home content is visible without JavaScript', async ({ browser, baseURL }) 
   await expect(page.getByAltText('凉宫春日')).toBeVisible();
   await expect(page.locator('.collection a')).toHaveCount(1);
   await expect(page.locator('[data-screen="笑脸"]')).toBeHidden();
-  await expect(page.locator('a.project')).toHaveAttribute('href', '/blog/posts/post-56');
+  await expect(page.locator('.social-links a[href="/blog"]')).toBeVisible();
   await expect(page.locator('.leetcode-card')).toContainText('已解答');
   await expect(page.locator('.atlas')).toBeVisible();
   await expect(page.locator('[data-skill]:visible')).toHaveCount(36);
@@ -36,6 +36,39 @@ test('home content is visible without JavaScript', async ({ browser, baseURL }) 
     await expect(page.locator('[data-skill][data-label="' + name + '"]')).toBeVisible();
   }
   await context.close();
+});
+
+test('the terminal and four primary links are centered above the graph at every breakpoint', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const links = page.locator('.social-links a');
+  await expect(links).toHaveText(['博客', 'GitHub', '语雀', '简历']);
+  expect(await links.evaluateAll(items => items.map(item => item.getAttribute('href')))).toEqual([
+    '/blog', 'https://github.com/42tr', 'https://www.yuque.com/42tr/knowledge', '/resume',
+  ]);
+  for (const [width, height] of [[320, 568], [390, 844], [760, 768], [761, 768], [1024, 720], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const device = await page.locator('.device').boundingBox();
+    const graph = await page.locator('.atlas').boundingBox();
+    expect(device.x + device.width / 2).toBeCloseTo(width / 2, 0);
+    expect(graph.y).toBeLessThan(height - 100);
+    const keys = await links.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    expect(keys[0].top).toBeGreaterThan(device.y + device.height);
+    expect(keys[0].bottom).toBeLessThan(graph.y);
+    for (const [index, key] of keys.entries()) {
+      expect(key.top).toBe(keys[0].top);
+      expect(key.left).toBeGreaterThan(keys[index - 1]?.right || 0);
+      expect(key.right).toBeLessThan(width);
+      expect(key.height).toBeGreaterThanOrEqual(44);
+    }
+    const obscured = await page.locator('.social-links a,.figure,.signal,.terminal-switch').evaluateAll(elements =>
+      elements.filter(el => {
+        const r = el.getBoundingClientRect();
+        return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }).map(el => el.className));
+    expect(obscured, 'covered targets at ' + width).toEqual([]);
+  }
 });
 
 test('clock updates and skills render without framework hydration', async ({ page }) => {
@@ -128,7 +161,7 @@ test('qualifications expand on request and the motorcycle responds to keyboard i
   await bike.press('Space');
   await expect(bike.locator('.lights')).toHaveCSS('opacity', '0');
   await page.locator('.footer a[href="#home"]').click();
-  await expect(page.locator('.profile h1')).toBeInViewport();
+  await expect(page.locator('.terminal-switch')).toBeInViewport();
 });
 
 test('the calendar rolls over locally without a clock and updates while left open', async ({ browser, baseURL }) => {
@@ -198,22 +231,26 @@ for (const width of [320, 390, 1440]) {
       }));
       expect(figures.map(f => f.className)).toEqual(['figure haruhi', 'figure architect', 'figure model']);
       const device = await page.locator('.device').boundingBox();
-      const article = await page.locator('a.project').boundingBox();
+      await expect(page.locator('.intro-grid a[href="/blog/posts/post-56"]')).toHaveCount(0);
       for (const [i, f] of figures.entries()) {
         expect(f.hit && f.visible).toBe(true);
         expect(f.size).toBeGreaterThanOrEqual(44);
         const contact = (f.y + f.height - device.y) / device.height;
         expect(contact).toBeGreaterThan(.03);
         expect(contact).toBeLessThan(.08);
-        expect(f.x + f.width).toBeLessThan(i === 2 ? article.x : figures[i + 1].x);
+        expect(f.x + f.width).toBeLessThan(figures[i + 1]?.x ?? device.x + device.width);
       }
       const terminal = page.locator('.terminal-switch');
+      await expect(terminal).toHaveAccessibleName('切换小电脑屏幕');
+      expect((await terminal.boundingBox()).height).toBeCloseTo(device.height, 0);
       await terminal.focus();
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       expect(await link.evaluate(el => getComputedStyle(el, '::after').content)).toContain('INTJ-A');
       await page.keyboard.press('Tab');
       await expect(collection.locator('.model')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.signal').first()).toBeFocused();
       await terminal.focus();
       for (const screen of ['笑脸', '日历', '爱心', '42tr']) {
         if (width < 760) await terminal.tap();
@@ -262,13 +299,14 @@ test('terminal links lead to a single embedded category and the ESP32 article', 
   await page.goto('/');
   const home = page.locator('.home-page');
   await expect(home).not.toContainText(/HELLO, WORLD|保持好奇|点按切屏/);
-  await expect(home.locator('.identity')).toContainText('全栈开发');
+  await expect(home).not.toContainText(/全栈开发者|做 AI 助手，也玩嵌入式/);
+  await expect(home).not.toContainText(/把想法|可以运行的日常|AI 探索/);
   await expect(home).not.toContainText(/esp42/i);
   const labels = await home.locator('[alt], [aria-label], [title], [placeholder]').evaluateAll(elements =>
     elements.flatMap(el => [el.getAttribute('alt'), el.getAttribute('aria-label'), el.title, el.getAttribute('placeholder')]));
   expect(labels.join(' ')).not.toMatch(/esp42/i);
-  await expect(page.locator('.project[href]')).toHaveText('开发手记');
-  await expect(page.locator('.graph-jump')).toHaveText('嵌入式');
+  await expect(page.locator('.terminal')).not.toContainText('开发手记');
+  await expect(page.locator('.graph-jump, .switch-hint, [data-explore="embedded"]')).toHaveCount(0);
   await expect(page.locator('#esp42, #vector, [data-edge~="vector"], [data-edge~="esp42"]')).toHaveCount(0);
   await expect(home).not.toContainText(/掌上终端|向量搜索实验|嵌入式 \/ 硬件/);
   await expect(page.locator('[data-node="embedded"]')).toHaveText('嵌入式');
@@ -342,11 +380,12 @@ for (const width of [390, 1440]) {
       await expect(page.locator('.knowledge header, .knowledge input, [data-story], [data-view-button], [data-follow], [data-route], .skill-tree, .reset-graph')).toHaveCount(0);
       await expect(panel).toBeHidden();
       await expect(selected).toHaveCount(0);
-      await choose('.graph-jump');
+      await choose('#embedded');
       await expect(selected).toHaveAttribute('data-node', 'embedded');
       await expect(selected).toBeFocused();
-      await expect(page.locator('[data-explore="embedded"][aria-current]')).toHaveCount(1);
-      await expect(panel.locator('[data-article]:visible')).toHaveAttribute('href', '/blog/posts/post-56');
+      const article = panel.getByRole('link', { name: /开发手记/ });
+      await expect(article).toHaveAttribute('href', '/blog/posts/post-56');
+      await expect(page.locator('a[href="/blog/posts/post-56"]:visible')).toHaveCount(1);
       await expect(page.locator('[data-edge].lit')).toHaveCount(5);
       for (const id of ['esp32', 'wifi', 'wakenet', 'pi']) {
         await expect(page.locator(`[data-node="${id}"]`)).toHaveClass(/near/);
@@ -542,7 +581,7 @@ for (const width of [320, 1440]) {
       const chart = page.locator('.atlas');
       await expect(chart.locator('[data-skill]:visible')).toHaveCount(36);
       await expect(chart.locator('[data-category]:visible')).toHaveCount(7);
-      await expect(chart.locator('[data-edge]')).toHaveCount(119);
+      await expect(chart.locator('[data-edge]')).toHaveCount(125);
       await expect(chart.locator('[data-kind="practice"]')).toHaveCount(26);
       await expect(chart.locator('[data-overview] path[d]')).not.toHaveCount(0);
       const inventory = await chart.evaluate(el => Object.fromEntries([...el.querySelectorAll('[data-category]')].map(group => [
@@ -600,7 +639,9 @@ test('terminal supports taps with reduced motion on narrow phones', async ({ bro
     }
     await expect(terminal.locator('.face')).toHaveCSS('animation-name', 'none');
     await expect(page.locator('.pulse').first()).toHaveCSS('animation-name', 'none');
-    await page.locator('.graph-jump').tap();
+    await page.locator('.signal[data-explore="esp32"]').tap();
+    await expect(page.locator('#esp32')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#embedded').tap();
     await expect(page.locator('[data-node="embedded"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#me .bezel')).toHaveCSS('animation-name', 'none');
     expect(await page.locator('.atlas').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
@@ -924,10 +965,84 @@ for (const width of [390, 1440]) {
     expect(await hits()).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(remote).toHaveCSS('opacity', '0');
-    for (const id of ['me', 'assistant', 'office']) {
+    for (const id of ['me', 'assistant', 'office', 'qa', 'crm', 'nlp', 'rust', 'backend']) {
       await atlas.locator('#' + id).click();
       expect(await hits()).toEqual([]);
+      if (id === 'rust') {
+        // Opening the readout must not push neighboring Qdrant and Rust
+        // apart or force a trip around the programming languages label.
+        for (const edge of ['language rust', 'qdrant rust']) {
+          const link = atlas.locator(`[data-edge="${edge}"]`);
+          await expect(link).toHaveClass(/lit/);
+          expect(await link.locator('path').first().evaluate(path => path.getTotalLength()))
+            .toBeLessThan(width === 390 ? 110 : 320);
+        }
+      }
       await page.keyboard.press('Escape');
+    }
+  });
+}
+
+test('technology hubs outrank their icons and keep short spokes and project links direct', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#toolbox');
+  await expect(page.locator('#me')).toBeEnabled();
+  for (const width of [320, 390, 540, 760, 761, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const { ratios, detours } = await page.locator('.atlas').evaluate(async atlas => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const size = el => el.getBoundingClientRect().width;
+      const icons = [...atlas.querySelectorAll('.marked .marker svg')].map(size).sort((a, b) => a - b);
+      const typical = icons[Math.floor(icons.length / 2)];
+      const ratios = [...atlas.querySelectorAll('.category:not(.featured) .marker svg')].map(el => size(el) / typical);
+      const spokes = atlas.querySelectorAll('[data-kind="category"], [data-kind="work"]');
+      const detours = [...spokes].filter(edge => {
+        const wire = edge.querySelector('path');
+        const length = wire.getTotalLength();
+        const a = wire.getPointAtLength(0), b = wire.getPointAtLength(length);
+        return !length || length > 1.12 * Math.hypot(a.x - b.x, a.y - b.y);
+      }).map(edge => edge.dataset.edge);
+      return { ratios, detours };
+    });
+    expect(ratios).toHaveLength(6);
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(1.4);
+    expect(Math.max(...ratios)).toBeLessThanOrEqual(1.6);
+    expect(detours, 'overview at ' + width).toEqual([]);
+  }
+});
+
+for (const width of [320, 390, 1440]) {
+  test(`42tr and each skill domain are one hop apart in either direction at ${width}px`, async ({ browser, baseURL }) => {
+    const touch = width < 761;
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 844 },
+      isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
+    try {
+      await page.goto('/#toolbox');
+      const choose = selector => touch ? page.locator(selector).tap() : page.locator(selector).press('Enter');
+      const groups = ['language', 'ai', 'backend', 'frontend', 'ops', 'infrastructure'];
+      const paths = () => page.locator('[data-kind="expertise"] path:first-child').evaluateAll(els =>
+        els.map(el => el.getAttribute('d')));
+      await expect(page.locator('#me')).toBeEnabled();
+      const initial = await paths();
+      expect(initial).toHaveLength(groups.length);
+      await choose('#me');
+      for (const id of groups) {
+        const wire = page.locator(`[data-edge="me ${id}"]`);
+        await expect(wire).toHaveClass(/lit/);
+        await expect(page.locator('#' + id)).toHaveClass(/near/);
+        await choose(`[data-jump="${id}"]`);
+        await expect(page.locator('#' + id)).toHaveAttribute('aria-pressed', 'true');
+        await expect(wire).toHaveClass(/lit/);
+        await expect(page.locator('#me')).toHaveClass(/near/);
+        await expect(page.locator('#graph-panel')).toBeInViewport({ ratio: .99 });
+        await choose('[data-jump="me"]');
+        await expect(page.locator('#me')).toHaveAttribute('aria-pressed', 'true');
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#graph-panel')).toBeHidden();
+      expect(await paths()).toEqual(initial);
+    } finally {
+      await page.close();
     }
   });
 }
@@ -939,6 +1054,8 @@ test('the visible overview reaches every node from 42tr before and after explori
   await expect(page.locator('#me')).toBeEnabled();
   const disconnected = () => atlas.evaluate(el => {
     const neighbors = new Map([...el.querySelectorAll('[data-node]')].map(node => [node.id, []]));
+    const origin = el.querySelector('.connections').getBoundingClientRect();
+    const name = el.querySelector('#me .node-label').getBoundingClientRect();
     for (const wire of el.querySelectorAll('[data-edge]')) {
       const path = wire.querySelector('path');
       const group = getComputedStyle(wire);
@@ -948,12 +1065,32 @@ test('the visible overview reaches every node from 42tr before and after explori
         Number(group.opacity) * Number(style.opacity) * Number(style.strokeOpacity) < .4 ||
         parseFloat(style.strokeWidth) < 1 || path.getTotalLength() < 1) continue;
       const [from, to] = wire.dataset.edge.split(' ');
+      if (wire.dataset.kind === 'expertise') {
+        // A shared stretch is fine, but each path must start at the
+        // nameplate and reach its own hub without traversing a third node.
+        const hub = el.querySelector('#' + to + ' .marker').getBoundingClientRect();
+        const start = path.getPointAtLength(0), end = path.getPointAtLength(path.getTotalLength());
+        if (Math.abs(start.x + origin.x - name.x - name.width / 2) > 1 ||
+          Math.abs(start.y + origin.y - name.bottom) > 1 ||
+          Math.abs(end.x + origin.x - hub.x - hub.width / 2) > 1 ||
+          Math.abs(end.y + origin.y - hub.y - hub.height / 2) > 1) continue;
+        const others = [...el.querySelectorAll('.marker, .practice-hub, .node-label, .solve')]
+          .filter(item => ![from, to].includes(item.closest('[data-node]').id))
+          .map(item => item.getBoundingClientRect()).filter(box => box.width);
+        for (let t = 0; t < path.getTotalLength(); t += 3) {
+          const point = path.getPointAtLength(t);
+          const x = origin.x + point.x, y = origin.y + point.y;
+          if (others.some(box => box.left < x && x < box.right && box.top < y && y < box.bottom)) return [to];
+        }
+      }
       neighbors.get(from).push(to);
       neighbors.get(to).push(from);
     }
     const visited = new Set(['me']);
     for (const id of visited) for (const other of neighbors.get(id)) visited.add(other);
-    return [...neighbors.keys()].filter(id => !visited.has(id));
+    const categories = [...el.querySelectorAll('[data-category]')].map(n => n.id);
+    return [...neighbors.keys()].filter(id => !visited.has(id) ||
+      (categories.includes(id) && !neighbors.get('me').includes(id)));
   });
   for (const width of [320, 390, 540, 760, 761, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -978,7 +1115,7 @@ test('the graph ends at the skills without residual interest links or empty rows
   for (const width of [320, 390, 760, 761, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const gap = await page.evaluate(() => {
-      const bottom = Math.max(...[...document.querySelectorAll('[data-skill] .node-label')].map(el => el.getBoundingClientRect().bottom));
+      const bottom = Math.max(...[...document.querySelectorAll('[data-skill], [data-skill] .node-label')].map(el => el.getBoundingClientRect().bottom));
       return document.querySelector('.footer').getBoundingClientRect().top - bottom;
     });
     expect(gap).toBeGreaterThan(4);
@@ -986,20 +1123,90 @@ test('the graph ends at the skills without residual interest links or empty rows
   }
 });
 
-test('local vector marks retain readable names and keyboard access', async ({ page }) => {
+test('local technology icons reveal names on hover and keyboard focus without rerouting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#toolbox');
-  for (const name of ['Vue', 'React', 'Python', 'Java', 'Rust', 'Git', 'Docker']) {
-    const button = page.locator('[data-skill][data-label="' + name + '"]');
+  await expect(page.locator('#me')).toBeEnabled();
+  const marks = page.locator('.marked');
+  await expect(marks.locator('.node-label:visible')).toHaveCount(0);
+  await expect(page.locator('#rag .node-label')).toBeVisible();
+  const symbols = await marks.locator('use').evaluateAll(uses => uses.map(el => {
+    const url = new URL(el.getAttribute('href'), location.href);
+    return [url.origin === location.origin, url.hash, el.closest('button').id, el.getBBox().width];
+  }));
+  expect(symbols.length).toBeGreaterThan(25);
+  for (const [local, hash, id, width] of symbols) {
+    expect(local).toBe(true);
+    expect(hash).toBe('#' + id);
+    expect(width).toBeGreaterThan(6);
+  }
+  const paths = () => page.locator('[data-overview] path:first-child').evaluateAll(els => els.map(el => el.getAttribute('d')));
+  for (const name of ['Qdrant', 'Postgres', 'Redis', 'Vue', 'React', 'Python', 'Java', 'Rust', 'Git', 'Docker']) {
+    const button = page.locator('.marked[data-label="' + name + '"]');
+    const tip = button.locator('.node-label');
     await expect(button).toHaveAccessibleName(name);
-    const mark = button.locator('use');
-    await expect.poll(() => mark.evaluate(el => el.getBBox().width)).toBeGreaterThan(6);
-    expect(await mark.evaluate(el => new URL(el.getAttribute('href'), location.href).origin === location.origin)).toBe(true);
+    await expect(button.locator('use')).toHaveCount(1);
+    const before = await paths();
     await button.hover();
-    await expect(button.locator('.node-label')).toHaveText(name);
+    await expect(tip).toHaveText(name);
+    await expect(tip).toBeInViewport({ ratio: 1 });
+    expect(await paths()).toEqual(before);
+    await page.mouse.move(0, 0);
+    await expect(tip).toBeHidden();
+    await button.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tip).toBeVisible();
     await button.press('Enter');
     await expect(page.locator('#graph-panel strong')).toHaveText(name);
     await page.keyboard.press('Escape');
     await expect(button).toBeFocused();
+    await expect(tip).toBeHidden();
+  }
+});
+
+test('names stay inside the viewport and clear of adjacent targets at both graph breakpoints', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#toolbox');
+  await expect(page.locator('#me')).toBeEnabled();
+  for (const width of [320, 760, 761, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const violations = await page.locator('.atlas').evaluate(atlas => {
+      const targets = [...atlas.querySelectorAll('.node, .node:not(.marked) .node-label, .solve')];
+      return [...atlas.querySelectorAll('.marked')].flatMap(button => {
+        button.scrollIntoView({ block: 'center', behavior: 'instant' });
+        button.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        const box = button.querySelector('.node-label').getBoundingClientRect();
+        const covered = targets.some(other => {
+          const r = other.getBoundingClientRect();
+          return other !== button && r.left < box.right && r.right > box.left && r.bottom > box.top && r.top < box.bottom;
+        });
+        button.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+        return covered || !box.width || box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight
+          ? [button.id] : [];
+      });
+    });
+    expect(violations, 'width ' + width).toEqual([]);
+  }
+});
+
+test('one tap on a database icon reveals its name and details without a sticky tooltip', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 320, height: 640 },
+    hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  try {
+    await page.goto('/#toolbox');
+    for (const id of ['qdrant', 'postgres', 'redis']) {
+      const button = page.locator('#' + id);
+      await button.tap();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#graph-panel strong')).toHaveText(await button.getAttribute('data-label'));
+      await expect(page.locator('#graph-panel strong')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.marked .node-label:visible')).toHaveCount(0);
+      await button.tap();
+      await expect(page.locator('#graph-panel')).toBeHidden();
+      await expect(page.locator('.marked .node-label:visible')).toHaveCount(0);
+    }
+  } finally {
+    await page.close();
   }
 });

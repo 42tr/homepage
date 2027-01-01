@@ -11,14 +11,21 @@ import avatar from '../assets/avatar.webp?url';
 // https://www.airia.cn/assets/images/logo.png — the left 62 × 52 of the header lockup is the mark.
 import office from '../assets/airia.png?url';
 
-const marked = new Set(['vue', 'react', 'python', 'java', 'rust', 'git', 'docker']);
+const marked = new Set([
+    'wifi', 'esp32', 'pi', 'qdrant', 'mcp',
+    'vue', 'react', 'typescript', 'javascript', 'tailwindcss', 'nodejs',
+    'postgres', 'mysql', 'tidb', 'doris', 'elasticsearch', 'kafka', 'redis',
+    'docker', 'kubernetes', 'nginx', 'rust', 'python', 'java', 'c', 'go',
+    'linux', 'prometheus', 'grafana', 'git', 'zed', 'nvim',
+]);
 const logos = { university, asia, rich, recall, office };
 const affiliation = kind => kind === 'education' || kind === 'employment';
 // The same nodes occupy four landscape rows or six portrait bands. An
 // empty grid track after every row can expand for a caption without overlap.
 const bands = Array.from({ length: 6 }, () => []);
 for (const node of nodes) bands[Math.floor(node.compact[1] / 320)].push(node);
-const position = ({ point: [x, y], compact: [u, v] }) => ({
+const position = ({ point: [x, y], compact: [u, v], id, color }) => ({
+    '--brand': marked.has(id) ? color : undefined,
     '--row': 2 * Math.floor(y / 360) + 2, '--x': x / 12 + '%', '--y': (y % 360) / 3.6 + '%',
     // The final, shorter band stops just below the last tool.
     '--u': u / 3.2 + '%', '--v': (v % 320) / (v >= 1600 ? 2.2 : 3.2) + '%',
@@ -32,7 +39,7 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
                :data-edge="from + ' ' + to" :data-kind="kind" :data-info="detail" :data-overview="overview || undefined"
                :class="{ principal: affiliation(kind) }">
                 <path />
-                <path v-if="kind === 'practice' || kind === 'work' || from === 'me'" class="packet" pathLength="100" :style="{ animationDelay: (-i * .81) + 's' }"/>
+                <path v-if="kind === 'practice' || kind === 'work' || (from === 'me' && kind !== 'expertise')" class="packet" pathLength="100" :style="{ animationDelay: (-i * .81) + 's' }"/>
             </g>
         </svg>
         <div class="band" v-for="(band, i) in bands" :key="i" :data-band="i">
@@ -40,7 +47,7 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
                     :data-node="node.id" :data-label="node.name" :data-note="node.text" :data-group="node.parent"
                     :data-skill="node.kind === 'skill' ? node.id : undefined"
                     :data-category="node.kind === 'category' ? node.id : undefined"
-                    :aria-label="node.period ? node.name + ' ' + node.period : undefined"
+                    :aria-label="node.period ? node.name + ' ' + node.period : marked.has(node.id) ? node.name : undefined"
                     :style="position(node)" disabled aria-pressed="false" aria-controls="graph-panel">
                 <template v-if="node.kind === 'practice-hub'">
                     <Leetcode />
@@ -55,8 +62,8 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
                         <circle r="43" class="bezel" stroke-width="2.5" stroke-dasharray="36 18 5 21 18 37"/>
                     </svg>
                     <span class="marker">
-                        <svg v-if="marked.has(node.id)" aria-hidden="true" fill="currentColor"><use :href="marks + '#' + node.id" /></svg>
-                        <component v-else-if="node.icon" :is="node.icon" aria-hidden="true" />
+                        <component v-if="node.icon" :is="node.icon" aria-hidden="true" />
+                        <svg v-else-if="marked.has(node.id)" aria-hidden="true" fill="currentColor"><use :href="marks + '#' + node.id" /></svg>
                         <img v-if="node.period" :id="node.id === 'university' ? 'journey' : undefined" :src="logos[node.id]" alt="" width="36" height="36">
                         <img v-if="node.kind === 'person'" :src="avatar" alt="" width="256" height="256">
                     </span>
@@ -74,11 +81,11 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
     isolation: isolate;
     display: grid;
     grid-template-columns: 100%;
-    grid-template-rows: auto clamp(350px, 27vw, 422px) auto clamp(230px, 17vw, 280px) auto
-        clamp(335px, 25vw, 390px) auto clamp(316px, 23vw, 382px) auto;
+    grid-template-rows: auto clamp(315px, 24vw, 368px) auto clamp(350px, 27vw, 406px) auto
+        clamp(268px, 21vw, 326px) auto clamp(242px, 20vw, 302px) auto;
     --cyan: #7de5d9;
     --amber: #ff904d;
-    background: radial-gradient(ellipse 50% 19% at 50% 12%, #ff722315, transparent),
+    background: radial-gradient(ellipse 50% 13% at 50% 13%, #ff722315, transparent),
         radial-gradient(ellipse 48% 23% at 48% 45%, #23766c21, transparent);
 }
 .band { display: contents; }
@@ -104,7 +111,6 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
 [data-edge] { stroke: var(--cyan); stroke-width: 1; opacity: 0; }
 [data-overview] { opacity: .54; stroke-width: 1.15; }
 [data-kind="tech"] { stroke: #81cfff; stroke-dasharray: 4 3; }
-[data-overview][data-kind="tech"] { opacity: .88; stroke-width: 1.55; }
 [data-kind="practice"] { stroke: var(--amber); stroke-width: 1.4; }
 [data-kind="practice"][data-overview] { opacity: .74; }
 [data-edge]:is([data-kind="activity"], [data-kind="credential"], [data-kind="achievement"], [data-kind="topic"]) { stroke: #f5b398; stroke-dasharray: 2 4; }
@@ -118,6 +124,13 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
 .previewing [data-edge].peek { opacity: .86; stroke-width: 1.8; }
 .selected [data-edge].lit { opacity: 1; stroke-width: 2; }
 .selected [data-edge].remote.lit { opacity: .68; stroke-width: 1.4; }
+[data-kind="expertise"] { stroke: #56dace; stroke-width: 2.3; opacity: .9; }
+.selected [data-kind="expertise"].lit.remote, .previewing [data-kind="expertise"].peek {
+    stroke: #93fff1;
+    stroke-width: 2.7;
+    opacity: 1;
+    filter: drop-shadow(0 0 3px #33c9c634);
+}
 .selected [data-kind="category"].lit { stroke: #cee4ee; stroke-dasharray: 2 4; }
 .node {
     --ink: var(--cyan);
@@ -153,7 +166,7 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
 }
 .node-label {
     position: absolute;
-    top: calc(50% + var(--caption-offset, 6px));
+    top: calc(50% + 6px);
     white-space: nowrap;
     padding: 2px 4px;
     font: 500 13px/1.4 var(--mono);
@@ -163,20 +176,37 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
     text-shadow: 0 0 7px black;
 }
 .marked {
-    --caption-offset: 13px;
-    --ink: #99d9d2;
-    --mark: 19px;
+    --ink: color-mix(in srgb, var(--brand, #8ddfff) 45%, #c4f5ec);
+    --mark: 24px;
 }
 .marked .marker {
     width: var(--mark);
     height: var(--mark);
     background: #101517;
-    box-shadow: 0 0 0 2px #101517;
+    box-shadow: 0 0 0 4px #101517;
 }
-.marked .node-label { color: #d6e3e3; }
-.marked:is(:hover, :focus-visible) .marker { color: #fff; }
-#docker, #java, #rust { --mark: 21px; }
-.category { --size: 26px; }
+.marked .node-label {
+    display: none;
+    pointer-events: none;
+    inset: var(--tip-y) auto auto var(--tip-x);
+    padding: 3px 7px;
+    color: #f4fffc;
+    background: #111c20;
+    border: 1px solid color-mix(in srgb, var(--ink) 54%, transparent);
+    box-shadow: 0 3px 12px #0009;
+    font: 600 13px/1.25 var(--mono);
+}
+.marked.show-name { z-index: 2; opacity: 1; }
+.marked.show-name .node-label { display: block; }
+@media (scripting: none) {
+    .marked .node-label { display: block; inset: calc(50% + 6px) auto auto; padding: 1px; border: none; font-size: 11px; }
+    .marked .marker { width: 6px; height: 6px; background: currentColor; }
+    .marked .marker svg { display: none; }
+}
+.marked.show-name .marker { filter: brightness(1.18); }
+#docker, #java, #rust, #go, #mysql, #react, #vue, #python { --mark: 28px; }
+#javascript, #typescript, #tidb, #nvim { --mark: 21px; }
+.category { --size: 38px; }
 .note { --size: 19px; --ink: #ffc689; }
 .award { --size: 20px; --ink: #d5bced; }
 .milestone { --size: 54px; --ink: #ffdfa2; }
@@ -184,9 +214,9 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
 :is(.project,.featured) { --size: 52px; --ink: var(--amber); }
 #embedded, #assistant { --size: 68px; }
 .component { --ink: #ffb277; }
-#qdrant { --ink: var(--cyan); }
-#qdrant .marker { width: 22px; height: 22px; box-shadow: none; background: var(--home-bg); }
-#qdrant .node-label { top: calc(50% + 12px); color: var(--cyan); }
+#qdrant { --ink: #fff; }
+#postgres { --ink: #86c8ff; --mark: 28px; }
+#redis { --ink: #ff7768; }
 :is(.project,.featured,.person,#office)::before {
     content: "";
     position: absolute;
@@ -210,6 +240,15 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
     top: calc(50% + var(--size) / 2 + 4px);
     color: var(--ink);
     font: 600 14px/1.45 -apple-system, "PingFang SC", sans-serif;
+}
+.category:not(.featured) .marker {
+    background: radial-gradient(circle, #153331, #0e1d20);
+    box-shadow: 0 0 0 4px #0e1d20, 0 0 0 5px #66e7dc55, 0 0 22px #53e8cc40;
+}
+.category:not(.featured) .node-label {
+    top: calc(50% + var(--size) / 2 + 7px);
+    font-size: 16px;
+    font-weight: 650;
 }
 :is(.project,.featured) .marker {
     border: 1px solid;
@@ -258,6 +297,10 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
 .node.near .marker { outline: 1px dashed var(--ink); outline-offset: 6px; }
 .node:is(:focus-visible, [aria-pressed="true"]) { z-index: 1; }
 .node[aria-pressed="true"]:not(.milestone) .marker { color: #fff; box-shadow: 0 0 0 2px var(--ink), 0 0 24px var(--ink); }
+.node.marked[aria-pressed="true"] .marker {
+    color: var(--ink);
+    box-shadow: 0 0 0 5px #101517, 0 0 0 7px var(--ink), 0 0 24px var(--ink);
+}
 .node[aria-pressed="true"] .node-label { color: white; box-shadow: 0 0 0 1px var(--ink); }
 .node:focus-visible { opacity: 1; }
 @media (hover: hover) {
@@ -268,17 +311,18 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
     .node:enabled:hover .marker { transform: scale(1.12); }
     .person:enabled:hover .marker { transform: scale(1.05); }
 }
-/* Place upper satellites' captions outward, away from their spokes. */
+/* Keep the captions in the gaps between spokes. */
+:is(#infrastructure,#dsu) .node-label { top: auto; bottom: calc(50% + var(--size) / 2 + 7px); }
+#rag .node-label { top: calc(50% + 10px); }
 @media (min-width: 761px) {
     :is(#university,#asia,#recall) .node-label { top: auto; bottom: calc(50% + var(--size) / 2 + 7px); }
-    :is(#ops,#exam,#nvidia) .node-label { top: auto; bottom: calc(50% + 16px); }
-    #qdrant .node-label { left: calc(50% + 13px); top: calc(50% - 11px); }
-    #typescript .node-label { bottom: auto; top: calc(50% - 11px); left: calc(50% + 6px); }
-    :is(#nvim,#wakenet,#rust,#mcp,#agent,#elasticsearch,#mysql,#linux,#llm,#esp32,#c,#nginx,#kubernetes,#go,#wifi) .node-label { top: auto; bottom: calc(50% + var(--caption-offset, 6px)); }
+    :is(#pageindex,#exam,#nvidia,#patent) .node-label { top: auto; bottom: calc(50% + 16px); }
+    :is(#wakenet,#tts,#llm) .node-label { top: auto; bottom: calc(50% + 6px); }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
     .node-label { font-size: 11.5px; }
-    .category .node-label { font-size: 12px; }
+    .marked .node-label { font: 600 12px/1.25 system-ui; letter-spacing: -.025em; padding: 2px 4px; }
+    .category:not(.featured) .node-label { font-size: 14px; }
     :is(.project,.featured) .node-label { font-size: 14px; }
     :is(.project,.featured) { --size: 46px; }
     #embedded, #assistant { --size: 56px; }
@@ -288,24 +332,27 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
 }
 @media (max-width: 760px) {
     .atlas { display: flex; flex-direction: column; }
-    .atlas:not(.selected,.previewing) [data-overview="wide"] { opacity: 0; }
     .band { display: block; position: relative; height: clamp(285px, 67vw, 312px); }
-    [data-band="0"] { height: clamp(480px, 112vw, 540px); }
-    [data-band="1"] { height: clamp(240px, 56vw, 322px); }
+    [data-band="0"] { height: clamp(450px, 106vw, 510px); }
+    [data-band="1"] { height: clamp(211px, 50vw, 252px); }
     [data-band="2"], [data-band="3"] { height: 388px; }
     [data-band="4"] { height: 208px; }
     [data-band="5"] { height: clamp(196px, 42vw, 224px); }
     .node { left: var(--u); top: var(--v); scroll-margin: 30px 0 66px; }
     .node-label { font-size: 12px; padding-inline: 3px; }
-    :is(#language,#frontend) .node-label { top: auto; bottom: calc(50% + 12px); }
-    :is(#wakenet,#mcp,#wifi,#rust,#react,#typescript,#nodejs,#postgres,#mysql,#redis,#kubernetes,#linux) .node-label { top: auto; bottom: calc(50% + var(--caption-offset, 6px)); }
-    .category { --size: 21px; }
+    .marked .node-label { font-size: 12px; padding: 2px 4px; }
+    :is(#llm,#tts) .node-label { top: auto; bottom: calc(50% + 6px); }
+    #rag .node-label { left: 50%; }
+    #ai .node-label { top: auto; bottom: calc(50% + var(--size) / 2 + 7px); }
+    #asia .node-label { margin-left: -5px; }
+    #recall .node-label { margin-left: 4px; }
+    .category { --size: 36px; }
     :is(.project,.featured) { --size: 44px; }
     #embedded, #assistant { --size: 52px; }
-    .category .node-label { font-size: 12px; top: calc(50% + 12px); }
+    .category:not(.featured) .node-label { font-size: 14px; }
     :is(.project,.featured) .node-label { font-size: 13px; }
     .node.dim { opacity: .45; }
-    :is(#university,#crm) .node-label { top: auto; bottom: calc(50% + var(--size) / 2 + 4px); }
+    :is(#university,#crm,#qa,#rich) .node-label { top: auto; bottom: calc(50% + var(--size) / 2 + 4px); }
     .person { --size: clamp(80px, 23vw, 100px); }
     .person .node-label { font-size: 19px; }
     .milestone { --size: 39px; }
@@ -313,19 +360,21 @@ const position = ({ point: [x, y], compact: [u, v] }) => ({
     .milestone small { font-size: 10px; }
     #office { --size: 56px; }
     #office .node-label {
-        top: calc(100% + 7px);
+        top: auto;
+        bottom: calc(100% + 7px);
         white-space: normal;
         width: calc(8em + 7px);
         font-size: 13px;
     }
     .note, .award { --size: 18px; }
     .note .node-label, .award .node-label { font-size: 12px; top: calc(50% + 10px); }
-    #embedded .node-label { top: calc(50% + var(--size)/2 + 4px); }
+    #embedded .node-label { top: auto; bottom: calc(50% + var(--size)/2 + 4px); margin-left: -26px; }
     :is(#nvidia,#exam) .node-label { top: auto; bottom: calc(50% + 11px); }
-    :is(#mcp,#typescript,#prometheus,#esp32) .node-label { top: calc(50% - 10px); bottom: auto; left: calc(50% + 7px); }
-    :is(#java,#mysql,#elasticsearch) .node-label { top: calc(50% - 10px); bottom: auto; right: calc(50% + var(--caption-offset, 7px)); }
     .practice-hub .node-label { font-size: 14px; }
     .practice-hub { width: 70px; }
+}
+@media (max-width: 359px) {
+    #office .node-label { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
     /* Avoid creating short-lived transitions on every edge during a selection. */

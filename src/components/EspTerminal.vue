@@ -2,9 +2,6 @@
 import Figures from '../assets/terminal-figures.webp?url';
 import SignalNetwork from './SignalNetwork.vue';
 import Shell from '../assets/esp42.webp?url';
-import Touch from '@vicons/carbon/es/Touch1.js';
-import ChartNetwork from '@vicons/carbon/es/ChartNetwork.js';
-import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
 </script>
 
 <template>
@@ -40,7 +37,6 @@ import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
                     </svg>
                 </span>
             </span>
-            <span class="switch-hint" aria-hidden="true"><Touch /> 切屏</span>
         </button>
         <span id="display-status" role="status">当前屏幕为 42tr 和本地时间</span>
         <div class="collection">
@@ -56,10 +52,6 @@ import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
                 <span class="lights" aria-hidden="true"></span>
             </button>
         </div>
-        <a class="graph-jump" href="#embedded" data-explore="embedded"><ChartNetwork aria-hidden="true" />嵌入式</a>
-        <a class="project" href="/blog/posts/post-56" aria-label="开发手记，从零开始开发 ESP32">
-            开发手记 <ArrowUpRight aria-hidden="true" />
-        </a>
         <SignalNetwork />
     </div>
 </template>
@@ -71,7 +63,7 @@ import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
     width: 100%;
     display: grid;
     justify-items: center;
-    --size: min(68%, 400px);
+    --size: clamp(302px, 40svh, 384px);
 }
 .terminal::before {
     content: "";
@@ -84,8 +76,7 @@ import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
 }
 .terminal-switch {
     z-index: 1;
-    display: grid;
-    justify-items: center;
+    display: block;
     position: relative;
     width: var(--size);
     padding: 0;
@@ -322,22 +313,7 @@ import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
     background: #79ede4;
     box-shadow: 0 0 1.6cqw #5dffe080;
 }
-.switch-hint, .project, .graph-jump {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    font: 12px var(--mono);
-    white-space: nowrap;
-    transition: color .2s;
-}
-.switch-hint { margin: 6px 0 -10px; transform: translateX(-40px); }
-.graph-jump { position: absolute; left: calc(50% + 10px); bottom: -10px; z-index: 2; color: var(--home-accent); }
-.graph-jump:hover { color: #ffd4a5; }
-.terminal-switch:disabled .switch-hint, .terminal-switch:disabled ~ .graph-jump { visibility: hidden; }
-.switch-hint svg, .project svg, .graph-jump svg { width: 16px; height: 16px; }
-.terminal-switch:focus-visible, .project:hover { color: var(--home-accent); }
+.terminal-switch:focus-visible { color: var(--home-accent); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .terminal-switch:enabled:hover { color: var(--home-accent); }
     .terminal-switch:enabled:hover .device, .terminal-switch:enabled:hover ~ .collection { transform: translateY(-5px); }
@@ -359,15 +335,9 @@ import ArrowUpRight from '@vicons/carbon/es/ArrowUpRight.js';
     from { clip-path: inset(49% 0); }
     to { clip-path: inset(0); }
 }
-.project { z-index: 2; position: absolute; top: -36px; right: 0; color: #c1bdb8; }
-.project svg { color: var(--home-accent); }
 #display-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 760px) {
     .terminal { --size: min(66%, 312px); }
     .terminal::before { inset: -14% -18%; background-size: 14px 14px, auto; }
-    .project { font-size: 11px; }
-}
-@media (max-width: 500px) {
-    .project { top: -44px; right: -3px; }
 }
 </style>

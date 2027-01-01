@@ -35,7 +35,7 @@ const junctions = [
                 </radialGradient>
             </defs>
             <g stroke="currentColor" stroke-width="1.1">
-                <path opacity=".4" d="M-54 109 -26 179 -57 260 -24 350 104 346M-57 260 10 226M-104 184 -54 109 38 71 138 19 72 148 -26 179 10 226 38 71 200 126 12 287 104 346 164 403 196 291M-26 179 -57 260 12 287 10 226 104 346 26 384M-26 179 38 71M138 19 228 59M465 30 592 64 555 115 635 174 601 252 559 321 512 382 406 372M465 30 555 115 487 176 601 252 692 225 635 174 592 64 668 8M635 174 559 321 608 359 512 382M512 382 601 252 448 274"/>
+                <path opacity=".4" d="M-54 109 -26 179 -57 260 -24 350 104 346M-57 260 10 226M-104 184 -54 109 38 71 138 19 72 148 -26 179 10 226 38 71 200 126 12 287 104 346 164 403 196 291M-26 179 -57 260 12 287 10 226 104 346 26 384M-26 179 38 71M138 19 228 59M465 30 592 64 555 115 635 174 601 252 559 321 512 382 406 372M465 30 555 115 487 176 601 252 692 225 635 174 592 64M635 174 559 321 608 359 512 382M512 382 601 252 448 274"/>
                 <ellipse cx="295" cy="201" rx="335" ry="145" transform="rotate(-24 295 201)" stroke-dasharray="3 7" opacity=".55"/>
             </g>
             <g v-for="(trace, i) in traces" :key="trace" class="trace">
@@ -77,7 +77,7 @@ const junctions = [
 .signals {
     --light: #ff833d;
     position: absolute;
-    inset: 0 0 40px;
+    inset: 0;
     pointer-events: none;
     color: var(--light);
 }
@@ -111,13 +111,12 @@ const junctions = [
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: #fff3e9;
-    background: #1c1714f5;
-    border: 1px solid color-mix(in srgb, var(--light) 58%, #231f1c);
+    color: #e3c9b5;
+    background: #181412e8;
+    border: 1px solid transparent;
     border-radius: 9px;
     padding: 8px 11px;
-    box-shadow: 0 0 18px #0009, 0 0 14px color-mix(in srgb, var(--light) 20%, transparent);
-    font: 600 13px/1.35 var(--mono);
+    font: 500 13px/1.35 var(--mono);
     white-space: nowrap;
     transition: color .2s, box-shadow .2s, border-color .2s;
 }
@@ -143,6 +142,9 @@ const junctions = [
     .signal.right { left: auto; right: -2%; transform: translateY(-50%); }
 }
 @media (max-width: 760px) {
-    .signal:not(.right) { left: -1%; transform: translateY(-50%); }
+    .signal:not(.right) { left: -2%; transform: translateY(-50%); }
+}
+@media (max-width: 365px) {
+    .signal { gap: 3px; padding-inline: 4px; font-size: 10.5px; }
 }
 </style>

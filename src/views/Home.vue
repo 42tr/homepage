@@ -28,18 +28,20 @@ import Footer from '../components/Footer.vue';
 .home-page {
     min-height: 100vh;
     overflow: clip;
-    background: radial-gradient(ellipse 65% 520px at 71% 12%, #d8510f0c, transparent),
+    background: radial-gradient(ellipse 58% 490px at 50% 260px, #d8510f14, transparent),
         radial-gradient(ellipse 70% 630px at 30% 54%, #1b7f790d, transparent),
         var(--home-bg);
 }
 .home-shell { width: min(1240px, 88%); margin-inline: auto; }
 .intro-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-columns: 100%;
+    padding: clamp(82px, 12vh, 102px) 0 clamp(36px, 5vh, 58px);
+    row-gap: 28px;
+    justify-items: center;
     align-items: center;
-    gap: 2%;
-    padding: clamp(70px, 8.4vw, 126px) 0 clamp(24px, 3vw, 44px);
 }
+.intro-grid .terminal { grid-area: 1 / 1; width: min(87%, 670px); }
 #toolbox { position: relative; scroll-margin-top: 14px; }
 #toolbox-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 @media (max-width: 1100px) {
@@ -47,6 +49,11 @@ import Footer from '../components/Footer.vue';
 }
 @media (max-width: 760px) {
     .home-shell { width: calc(100% - 44px); max-width: 550px; }
-    .intro-grid { grid-template-columns: minmax(0, 1fr); padding: 24px 0 18px; gap: clamp(58px, 17vw, 88px); }
+    .intro-grid { padding: clamp(60px, 17vw, 92px) 0 34px; gap: 24px; }
+    .intro-grid .terminal { width: min(100%, 495px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    /* Keep the hero and the graph origin in sync when a device rotates. */
+    .home-shell, .intro-grid, .intro-grid :deep(*) { transition-property: none; }
 }
 </style>

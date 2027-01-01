@@ -1,5 +1,44 @@
 import { createRouter } from './graph-routes.js';
 
+// Prefer a nearby open side. On narrow screens slide the caption along that
+// side before giving up the space between neighbouring touch targets.
+function placeName(atlas, button, crossesWire) {
+  const origin = atlas.getBoundingClientRect();
+  const label = button.querySelector('.node-label');
+  const box = button.getBoundingClientRect();
+  const { width, height } = label.getBoundingClientRect();
+  const obstacles = [...atlas.querySelectorAll('.node, .node:not(.marked) .node-label, .solve, .readout')]
+    .filter(other => other !== button)
+    .map(other => other.getBoundingClientRect())
+    .filter(r => r.width && r.bottom > box.top - height - 14 && r.top < box.bottom + height + 14);
+  const x = (box.left + box.right - width) / 2;
+  const y = (box.top + box.bottom - height) / 2;
+  const clamp = left => Math.max(5, Math.min(left, innerWidth - width - 5));
+  // Leave room for the keyboard outline. The mouse can use the outer
+  // three pixels of the 44px hit target without covering the glyph.
+  const gaps = button.matches(':focus-visible') ? [8, 2, -3, 14] : [-3, 2, 8, 14];
+  let fallback;
+  function findSpace() {
+    for (const gap of gaps) {
+      for (const shift of [0, -.16, .16, -.33, .33, -.5, .5, -.65, .65]) {
+        const left = clamp(x + shift * width);
+        const sides = [[left, box.top - height - gap], [left, box.bottom + gap],
+          [box.right + gap, y + shift * height], [box.left - width - gap, y + shift * height]];
+        for (const [px, py] of sides) {
+          if (px !== clamp(px) || py < 3 || py + height > innerHeight - 3) continue;
+          if (obstacles.some(r => r.left < px + width && r.right > px && r.top < py + height && r.bottom > py)) continue;
+          if (!crossesWire(px - origin.x, py - origin.y, width, height)) return [px, py];
+          fallback ??= [px, py];
+        }
+      }
+    }
+    return fallback || [clamp(x), box.top > height ? box.top - height : box.bottom];
+  }
+  const [px, py] = findSpace();
+  label.style.setProperty('--tip-x', px - box.left + 'px');
+  label.style.setProperty('--tip-y', py - box.top + 'px');
+}
+
 export function setupGraph(graph) {
   const atlas = graph.querySelector('.atlas');
   const panel = graph.querySelector('#graph-panel');
@@ -22,11 +61,24 @@ export function setupGraph(graph) {
   let preview;
   let cursor = nodes.get('me');
   let order;
+  let named;
+  let crossesWire;
+
+  function showName(button) {
+    named?.classList.remove('show-name');
+    named = button?.classList.contains('marked') && button.dataset.node !== active ? button : null;
+    if (named) {
+      named.classList.add('show-name');
+      placeName(atlas, named, crossesWire);
+    }
+  }
 
   function draw() {
     const rect = atlas.getBoundingClientRect();
     const focus = active || preview;
-    const { anchors, route } = createRouter(rect, nodes, panel, !focus);
+    const router = createRouter(rect, nodes, panel, !focus, portrait.matches);
+    const { anchors, route } = router;
+    crossesWire = router.crossesWire;
     order = [...nodes.keys()].sort((a, b) => anchors.get(a).y - anchors.get(b).y);
     atlas.classList.toggle('previewing', !!preview && !active);
     // Route nearby neighbors before long connections can crowd their ports.
@@ -35,13 +87,15 @@ export function setupGraph(graph) {
       return Math.hypot(b.x - a.x, b.y - a.y);
     };
     const ordered = focus ? [...edges].sort((a, b) => Number(b.trunk) - Number(a.trunk) || length(a) - length(b)) : edges;
-    for (const { el, from, to, overview } of ordered) {
+    const side = portrait.matches && focus && works(focus);
+    for (const { el, from, to, overview, kind } of ordered) {
       const a = anchors.get(from);
       const b = anchors.get(to);
       const neighbor = from === focus || to === focus;
       // Route every visible branch, regardless of its screen length.
-      const visible = focus ? neighbor : overview && (overview !== 'wide' || !portrait.matches);
-      const path = visible && route(a, b);
+      const visible = focus ? neighbor : overview;
+      const path = visible && (side && kind === 'practice'
+        ? route(anchors.get(focus), from === focus ? b : a, 'project') : route(a, b, kind));
       el.classList.toggle('peek', !active && neighbor);
       el.classList.toggle('remote', Math.abs(b.y - a.y) > (portrait.matches ? 265 : 400));
       const d = path || `M${a.x},${a.y}L${b.x},${b.y}`;
@@ -55,11 +109,23 @@ export function setupGraph(graph) {
       // Keep the hub intact and captions close to the upper branches, even on
       // short phones. The links still follow the selected band in tab order.
       const row = Number(selected.style.getPropertyValue('--row'));
-      const y = parseFloat(selected.style.getPropertyValue(portrait.matches ? '--v' : '--y'));
-      const above = (portrait.matches || row === 2) && (active === 'me' || y < 50);
+      const mobile = portrait.matches;
+      const band = node => mobile ? Number(node.closest('.band').dataset.band)
+        : Number(node.style.getPropertyValue('--row')) / 2 - 1;
+      const y = parseFloat(selected.style.getPropertyValue(mobile ? '--v' : '--y'));
+      // Avoid inserting a wide readout between adjacent bands that share
+      // a link (e.g. Rust and Qdrant). Prefer protecting shorter spans.
+      let balance = 0;
+      const here = band(selected);
+      for (const other of atlas.querySelectorAll('.near')) {
+        const offset = band(other) - here;
+        if (offset) balance += 1 / offset;
+      }
+      let above = (mobile || here === 0) && (active === 'me' || y < 50);
+      if (balance && !(mobile && here === 0)) above = balance > 0;
       panel.style.setProperty('--pin', selected.style.getPropertyValue(portrait.matches ? '--u' : '--x'));
       panel.toggleAttribute('data-above', above);
-      panel.style.gridRow = above ? 1 : row + 1;
+      panel.style.gridRow = above ? row - 1 : row + 1;
       selected.closest('.band').after(panel);
     }
     draw();
@@ -74,6 +140,7 @@ export function setupGraph(graph) {
   const personalLink = edge => !['practice', 'category', 'tech'].includes(edge.kind);
 
   function select(id, center = false) {
+    showName(null);
     const previous = active;
     preview = null;
     active = id;
@@ -92,8 +159,9 @@ export function setupGraph(graph) {
       button.classList.toggle('near', neighbors.has(key));
       button.classList.toggle('dim', !!id && id !== key && !neighbors.has(key));
       const detail = neighbors.get(key)?.detail;
-      if (detail) button.title = detail;
-      else button.removeAttribute('title');
+      const attribute = button.classList.contains('marked') ? 'aria-description' : 'title';
+      if (detail) button.setAttribute(attribute, detail);
+      else button.removeAttribute(attribute);
     }
     for (const link of referrals) {
       if (link.dataset.explore === id) link.setAttribute('aria-current', 'true');
@@ -158,9 +226,11 @@ export function setupGraph(graph) {
       const shortcut = document.createElement('a');
       shortcut.href = '#' + key;
       shortcut.dataset.jump = key;
+      if (id === 'me' && nodes.get(key).classList.contains('milestone')) shortcut.dataset.affiliation = '';
       shortcut.textContent = label(key) + ' ↝';
       shortcut.title = detail;
-      related.append(shortcut);
+      if (key === 'me') related.prepend(shortcut);
+      else related.append(shortcut);
     }
     placeCaption();
     // A caption can be a full row below the selected node. Frame both
@@ -176,6 +246,14 @@ export function setupGraph(graph) {
   for (const node of nodes.values()) {
     node.disabled = false;
     node.tabIndex = node === cursor ? 0 : -1;
+    if (node.classList.contains('marked')) {
+      node.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') showName(node);
+      });
+      node.addEventListener('pointerleave', () => {
+        if (named === node) showName(null);
+      });
+    }
   }
   atlas.addEventListener('focusin', event => {
     const button = event.target.closest('[data-node]');
@@ -185,8 +263,10 @@ export function setupGraph(graph) {
       preview = button.dataset.node;
       draw();
     }
+    if (button.matches(':focus-visible')) showName(button);
   });
   atlas.addEventListener('focusout', event => {
+    if (event.target === named) showName(null);
     if (!preview || event.relatedTarget?.matches('[data-node]')) return;
     preview = null;
     draw();
@@ -212,6 +292,7 @@ export function setupGraph(graph) {
     select(id === active ? null : id);
   });
   graph.addEventListener('keydown', event => {
+    if (event.key === 'Escape') showName(null);
     if (event.key === 'Escape' && preview) {
       preview = null;
       draw();
@@ -236,7 +317,10 @@ export function setupGraph(graph) {
     link.addEventListener('click', event => jump(event, link.dataset.explore));
   }
   portrait.addEventListener('change', placeCaption);
-  const observer = new ResizeObserver(draw);
+  const observer = new ResizeObserver(() => {
+    draw();
+    if (named) placeName(atlas, named, crossesWire);
+  });
   observer.observe(atlas);
   new IntersectionObserver(([entry]) => atlas.classList.toggle('running', entry.isIntersecting)).observe(atlas);
   draw();

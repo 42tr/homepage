@@ -1,4 +1,4 @@
-import DataBase from '@vicons/carbon/es/DataBase.js';
+import Wifi from '@vicons/carbon/es/Wifi.js';
 import Phone from '@vicons/carbon/es/Phone.js';
 import TextLinkAnalysis from '@vicons/carbon/es/TextLinkAnalysis.js';
 import Search from '@vicons/carbon/es/Search.js';
@@ -51,49 +51,52 @@ export const practice = [
 // Projects here belong to the four jobs in the résumé.
 export const projects = [
     {
-        id: 'crm', owner: 'asia', icon: Phone, point: [78, 81], compact: [40, 35],
+        id: 'crm', owner: 'asia', icon: Phone, point: [78, 81], compact: [37, 40],
         text: '电信 CRM 3.0 · 前后端开发与服务部署。', article: experience, read: '项目经历',
     },
     {
-        id: 'nlp', owner: 'rich', icon: TextLinkAnalysis, point: [81, 231], compact: [47, 268],
+        id: 'nlp', owner: 'rich', icon: TextLinkAnalysis, point: [73, 223], compact: [41, 250],
         text: '行业数据标准化处理与业务应用后端。', article: experience, read: '项目经历',
     },
     {
-        id: 'qa', owner: 'recall', icon: Search, point: [1069, 108], compact: [275, 67],
+        id: 'qa', owner: 'recall', icon: Search, point: [1069, 108], compact: [280, 44],
         text: '200 例 · Top-5 命中率 50% → 90%', article: experience, read: '项目经历',
     },
     {
-        id: 'assistant', owner: 'office', icon: ChatBot, point: [1133, 237], compact: [276, 278],
+        id: 'assistant', owner: 'office', icon: ChatBot, point: [1132, 227], compact: [266, 260],
         text: '公文初稿从约 8 小时缩短到 5 分钟，人工定稿。', article: experience, read: '项目经历',
     },
 ];
 const components = [
-    { id: 'wifi', point: [121, 474], compact: [34, 382] },
-    { id: 'wakenet', point: [226, 417], compact: [101, 382] },
-    { id: 'qdrant', icon: DataBase, point: [517, 602], compact: [205, 588],
+    { id: 'wifi', icon: Wifi, point: [65, 408], compact: [125, 345] },
+    { id: 'wakenet', point: [367, 382], compact: [20, 531] },
+    { id: 'qdrant', point: [473, 425], compact: [119, 546],
       text: '树莓派上部署向量库，用 Rust 读写。', article: qdrantPost, read: '向量搜索手记' },
 ];
 // The dates belong to the student or employee, not to pairs of institutions.
 export const timeline = [
-    { id: 'university', name: '电子科技大学', period: '2014 — 2018', text: '软件工程 · 本科', point: [600, 94], compact: [152, 45], article: '/resume' },
-    { id: 'asia', name: '亚信科技', period: '2018 — 2020', point: [289, 83], compact: [44, 95], text: '全栈工程师 · 电信 CRM 3.0' },
-    { id: 'rich', name: '北京睿企', period: '2020 — 2021', point: [282, 231], compact: [51, 172], text: '后端 / 全栈工程师 · NLP 数据处理' },
-    { id: 'recall', name: '华为', period: '2021 — 2024', point: [924, 92], compact: [277, 118], text: '软件工程师 · CI 工程师' },
-    { id: 'office', name: '中科南京人工智能创新研究院', period: '2025 — 至今', point: [901, 217], compact: [246, 194], text: '架构师 / 研发经理' },
+    { id: 'university', name: '电子科技大学', period: '2014 — 2018', text: '软件工程 · 本科', point: [600, 94], compact: [149, 45], article: '/resume' },
+    { id: 'asia', name: '亚信科技', period: '2018 — 2020', point: [289, 83], compact: [37, 96], text: '全栈工程师 · 电信 CRM 3.0' },
+    { id: 'rich', name: '北京睿企', period: '2020 — 2021', point: [265, 215], compact: [44, 192], text: '后端 / 全栈工程师 · NLP 数据处理' },
+    { id: 'recall', name: '华为', period: '2021 — 2024', point: [924, 92], compact: [280, 90], text: '软件工程师 · CI 工程师' },
+    { id: 'office', name: '中科南京人工智能创新研究院', period: '2025 — 至今', point: [916, 207], compact: [266, 205], text: '架构师 / 研发经理' },
 ];
 export const personal = [
-    { id: 'me', kind: 'person', name: '42tr', point: [600, 235], compact: [149, 166], text: '南京 · 全栈开发', article: '/resume', read: '完整简历' },
+    { id: 'me', kind: 'person', name: '42tr', point: [600, 219], compact: [150, 165], text: '南京 · 全栈开发', article: '/resume', read: '完整简历' },
     ...timeline.map(job => ({ kind: 'milestone', article: experience, read: '简历', ...job })),
-    { id: 'exam', name: '软考', kind: 'award', icon: Certificate, point: [438, 62], compact: [96, 85] },
-    { id: 'nvidia', name: 'NVIDIA 认证', kind: 'award', icon: Badge, point: [760, 86], compact: [190, 95] },
-    { id: 'patent', name: '专利申请', kind: 'award', icon: Idea, point: [1148, 41], compact: [272, 17], text: '多路召回方法、训练方法及处理设备' },
-    { id: 'leetcode', name: 'LeetCode', kind: 'practice-hub', point: [814, 495], compact: [187, 444] },
-    { id: 'dsu', name: '并查集', kind: 'note', icon: Book, point: [1032, 473], compact: [285, 382], text: '管理分组，判断连通性。', article: '/blog/posts/post-49' },
-    { id: 'kruskal', name: 'Kruskal', kind: 'note', icon: Book, point: [1070, 635], compact: [280, 560], text: '用并查集避免成环，求最小生成树。', article: '/blog/posts/post-50' },
-    { id: 'pageindex', name: 'PageIndex', kind: 'note', icon: Book, point: [807, 768], compact: [274, 989], text: '文档分块与上下文', article: '/blog/posts/post-48' },
+    { id: 'exam', name: '软考', kind: 'award', icon: Certificate, point: [438, 62], compact: [103, 81] },
+    { id: 'nvidia', name: 'NVIDIA 认证', kind: 'award', icon: Badge, point: [760, 86], compact: [197, 92] },
+    { id: 'patent', name: '专利申请', kind: 'award', icon: Idea, point: [1140, 53], compact: [221, 44], text: '多路召回方法、训练方法及处理设备' },
+    { id: 'leetcode', name: 'LeetCode', kind: 'practice-hub', point: [973, 393], compact: [222, 344] },
+    { id: 'dsu', name: '并查集', kind: 'note', icon: Book, point: [1114, 384], compact: [298, 394], text: '管理分组，判断连通性。', article: '/blog/posts/post-49' },
+    { id: 'kruskal', name: 'Kruskal', kind: 'note', icon: Book, point: [1140, 449], compact: [292, 551], text: '用并查集避免成环，求最小生成树。', article: '/blog/posts/post-50' },
+    { id: 'pageindex', name: 'PageIndex', kind: 'note', icon: Book, point: [1124, 550], compact: [300, 981], text: '文档分块与上下文', article: '/blog/posts/post-48' },
 ];
 
 const connections = [
+    ...categories.filter(group => group.id !== 'embedded')
+        .sort((a, b) => a.compact[1] - b.compact[1])
+        .map(group => ['me', group.id, '技能领域 · ' + group.name, 'expertise']),
     ['me', 'embedded', '业余嵌入式开发', 'domain'],
     ['me', 'exam', '软考资格', 'credential'], ['me', 'nvidia', '深度学习认证', 'credential'],
     ['me', 'leetcode', '算法练习', 'activity'],
@@ -154,19 +157,12 @@ export const technology = [
     ['go', 'kubernetes', '通过 API 管理集群资源'],
 ];
 
-// These links join the skill groups and notes into one visible network.
-// Additional technical and practice relationships are revealed on focus.
-const bridges = new Set([
-    'esp32 c', 'mysql java', 'elasticsearch rag', 'typescript mcp',
-    'nodejs nginx', 'kubernetes prometheus',
-    'pi qdrant', 'qdrant rust', 'leetcode dsu', 'dsu kruskal', 'rag pageindex',
-]);
-// On wide screens the two rows also meet at the monitoring branch.
-const wideBridges = new Set(['prometheus go']);
+// Categories now belong directly to the person. Only the notes and
+// Qdrant need these extra links in the overview. Other uses appear on focus.
+const bridges = new Set(['pi qdrant', 'leetcode dsu', 'dsu kruskal', 'rag pageindex']);
 const pair = (a, b) => a + ' ' + b;
 function visibility({ from, to, kind }) {
     const key = pair(from, to);
-    if (wideBridges.has(key)) return 'wide';
     return !['practice', 'tech', 'topic'].includes(kind) || from === 'embedded' || bridges.has(key);
 }
 

@@ -124,6 +124,8 @@ const articles = nodes.filter(node => node.article);
     color: #8ae1d7;
     white-space: nowrap;
 }
+.insight .related :deep([data-jump="me"]),
+.insight[data-for="me"] :deep([data-affiliation]),
 .insight :is(.resources,.lead) :deep(a:not([hidden])) { color: #ffb07a; }
 .insight .lead a:not([hidden]) { font-weight: 600; }
 .insight .resources:not(:has([data-article]:not([hidden]), [data-source]:not([hidden]))) { display: none; }

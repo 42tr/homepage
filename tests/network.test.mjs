@@ -48,7 +48,7 @@ test('the personal graph connects work and notes without losing skill links', ()
   assert.equal(ids.length, 63);
   assert.deepEqual(new Set(ids), new Set([...all, ...personal.map(n => n.id)]));
   const graph = checkNetwork(ids, relations.map(e => [e.from, e.to]));
-  checkNetwork([...vertices, ...personal.map(n => n.id)], relations.filter(e => e.kind !== 'category').map(e => [e.from, e.to]));
+  checkNetwork([...vertices, ...personal.map(n => n.id)], relations.filter(e => !['category', 'expertise'].includes(e.kind)).map(e => [e.from, e.to]));
   assert.deepEqual(timeline.map(n => n.id), ['university', 'asia', 'rich', 'recall', 'office']);
   for (const [from, to] of [['office', 'assistant'], ['recall', 'qa'], ['qa', 'patent'], ['dsu', 'kruskal'],
     ['leetcode', 'dsu'], ['leetcode', 'kruskal'], ['pageindex', 'rag']]) {
@@ -58,7 +58,7 @@ test('the personal graph connects work and notes without losing skill links', ()
     assert.ok(point[0] > 0 && point[0] < 1200 && point[1] > 0 && point[1] < 1440);
     assert.ok(compact[0] > 0 && compact[0] < 320 && compact[1] > 0 && compact[1] < 1920);
   }
-  assert.equal(relations.length, 119);
+  assert.equal(relations.length, 125);
   for (const { id, owner } of projects) assert.ok(graph.get(owner).has(id));
   assert.equal(new Set(pairs(practice)).size, 26);
   for (const edge of relations) {
@@ -86,6 +86,8 @@ test('the person studied and worked at each institution without implying links b
   const jobs = { asia: 'crm', rich: 'nlp', recall: 'qa', office: 'assistant' };
   assert.deepEqual(Object.fromEntries(adjacent('me')), {
     university: 'education', asia: 'employment', rich: 'employment', recall: 'employment', office: 'employment',
+    language: 'expertise', backend: 'expertise', ai: 'expertise', frontend: 'expertise',
+    infrastructure: 'expertise', ops: 'expertise',
     embedded: 'domain', exam: 'credential', nvidia: 'credential',
     leetcode: 'activity',
   });
@@ -118,14 +120,12 @@ test('Qdrant has its own article and is only linked to technology used in the po
   assert.ok(neighbors.every(e => e.href.startsWith(tool.article + '#')));
 });
 
-test('the default branches alone connect every node on both narrow and wide screens', () => {
-  for (const wide of [false, true]) {
-    const visible = relations.filter(e => e.overview === true || (wide && e.overview === 'wide'));
-    const graph = checkNetwork(nodes.map(n => n.id), visible.map(e => [e.from, e.to]));
-    for (const job of timeline) assert.ok(graph.get('me').has(job.id));
-    assert.ok(graph.get('me').has('embedded'));
-    assert.ok(graph.get('qa').has('patent'));
-    assert.ok(graph.get('leetcode').has('dsu'));
-    assert.ok(graph.get('rag').has('pageindex'));
-  }
+test('all seven skill groups belong directly to 42tr in the connected overview', () => {
+  const visible = relations.filter(e => e.overview);
+  const graph = checkNetwork(nodes.map(n => n.id), visible.map(e => [e.from, e.to]));
+  for (const job of timeline) assert.ok(graph.get('me').has(job.id));
+  for (const group of categories) assert.ok(graph.get('me').has(group.id));
+  assert.ok(graph.get('qa').has('patent'));
+  assert.ok(graph.get('leetcode').has('dsu'));
+  assert.ok(graph.get('rag').has('pageindex'));
 });
