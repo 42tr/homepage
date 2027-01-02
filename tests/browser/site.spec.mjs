@@ -47,7 +47,7 @@ test('the terminal and four primary links are centered above the graph at every 
   expect(await links.evaluateAll(items => items.map(item => item.getAttribute('href')))).toEqual([
     '/blog', 'https://github.com/42tr', 'https://www.yuque.com/42tr/knowledge', '/resume',
   ]);
-  for (const [width, height] of [[320, 568], [390, 844], [760, 768], [761, 768], [1024, 720], [1440, 900], [1920, 1080]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [490, 844], [491, 844], [576, 900], [760, 768], [761, 768], [1024, 720], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const device = await page.locator('.device').boundingBox();
@@ -69,6 +69,17 @@ test('the terminal and four primary links are centered above the graph at every 
         return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
       }).map(el => el.className));
     expect(obscured, 'covered targets at ' + width).toEqual([]);
+    const signals = await page.locator('.signal').evaluateAll(items => items.map(el => ({
+      ...el.getBoundingClientRect().toJSON(), clipped: el.scrollWidth > el.clientWidth,
+    })));
+    expect(signals).toHaveLength(4);
+    for (const signal of signals) {
+      expect(signal.left).toBeGreaterThanOrEqual(0);
+      expect(signal.right).toBeLessThanOrEqual(width);
+      expect(signal.right <= device.x || signal.left >= device.x + device.width, 'case at ' + width).toBe(true);
+      expect(signal.clipped).toBe(false);
+      if (width <= 490) expect(signal.height).toBeGreaterThanOrEqual(44);
+    }
   }
 });
 
@@ -129,7 +140,7 @@ test('home clock and terminal work from the keyboard and restore the screen afte
 test('the terminal previews links in English and restores the local clock', async ({ page }) => {
   await page.goto('/');
   const links = page.locator('[data-preview]');
-  const names = ['Blog', 'GitHub', 'Yuque', 'Resume', 'ESP32', 'Wi-Fi', 'Raspberry Pi', 'WakeNet'];
+  const names = ['Blog', 'GitHub', 'Yuque', 'Resume', 'AI Assistant', 'Knowledge Q&A', 'Embedded', 'LeetCode'];
   await expect(links).toHaveCount(names.length);
   for (const [index, name] of names.entries()) {
     await links.nth(index).hover();
@@ -141,6 +152,82 @@ test('the terminal previews links in English and restores the local clock', asyn
   await expect(page.locator('.link-preview')).toBeHidden();
   await expect(page.locator('.identity-time')).toBeVisible();
 });
+
+for (const width of [320, 375, 390, 430, 1440]) {
+  test(`the four signal shortcuts preview and select their own graph nodes at ${width}px`, async ({ browser, baseURL }) => {
+    const mobile = width < 761;
+    const page = await browser.newPage({ baseURL, viewport: { width, height: width === 320 ? 568 : 844 },
+      isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
+    const shortcuts = [
+      ['assistant', 'AI 助手', 'AI Assistant', '/resume#experience'],
+      ['qa', '知识问答', 'Knowledge Q&A', '/resume#experience'],
+      ['embedded', '嵌入式', 'Embedded', '/blog/posts/post-56'],
+      ['leetcode', 'LeetCode', 'LeetCode', /^https:\/\/leetcode\.cn\/u\/[^/]+\/$/],
+    ];
+    try {
+      await page.goto('/');
+      await expect(page.locator('.signal')).toHaveText(shortcuts.map(([, name]) => name));
+      await page.locator('.terminal-switch').press('Enter');
+      const preview = page.locator('.link-preview');
+      for (const [id, name, english, href] of shortcuts) {
+        const link = page.locator(`[data-explore="${id}"]`);
+        const node = page.locator('#' + id);
+        await expect(link).toHaveAccessibleName('在知识图谱中查看 ' + name);
+        await expect(link).toHaveAttribute('href', '#' + id);
+        await expect(node).toHaveAttribute('data-label', name);
+        await page.evaluate(() => scrollTo(0, 0));
+        if (mobile) {
+          await link.tap();
+        } else {
+          await link.focus();
+          await expect(preview).toHaveText(english);
+          const icon = await link.locator('svg').innerHTML();
+          expect(await preview.locator('svg').innerHTML()).toBe(icon);
+          if (id !== 'leetcode') expect(await node.locator('.marker svg').innerHTML()).toBe(icon);
+          await link.press('Enter');
+        }
+        await expect(preview).toBeHidden();
+        await expect(page.locator('.face')).toBeVisible();
+        await expect(node).toBeFocused();
+        await expect(node).toHaveAttribute('aria-pressed', 'true');
+        await expect(node).toBeInViewport();
+        await expect(page.locator('.signal[aria-current]')).toHaveText([name]);
+        await expect(page.locator('#graph-panel strong')).toHaveText(name);
+        // Include the hit areas and the labels positioned outside them.
+        const overlaps = await page.locator('.readout').evaluate(panel => {
+          const box = panel.getBoundingClientRect();
+          const targets = document.querySelectorAll('.node, .node-label, .node .marker, .node .solve');
+          return [...targets].filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width && r.left < box.right && r.right > box.left &&
+              r.top < box.bottom + 8 && r.bottom > box.top - 8;
+          }).map(el => el.closest('.node').id);
+        });
+        expect(overlaps).toEqual([]);
+        const action = page.locator(id === 'leetcode'
+          ? '#graph-panel [data-article="leetcode"] a'
+          : `#graph-panel a[data-article="${id}"]`);
+        await expect(action).toHaveAttribute('href', href);
+        await expect(action).toBeInViewport();
+        if (id === 'embedded') {
+          for (const [tech, section] of [['esp32', 1], ['wifi', 4], ['pi', 3], ['wakenet', 7]]) {
+            const source = page.locator(`#graph-panel a[data-source="embedded ${tech}"]`);
+            await expect(source).toBeVisible();
+            await expect(source).toHaveAttribute('href', href + '#section-' + section);
+          }
+        }
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#graph-panel')).toBeHidden();
+        await expect(page.locator('.signal[aria-current]')).toHaveCount(0);
+      }
+      for (const id of ['esp32', 'wifi', 'pi', 'wakenet']) {
+        await expect(page.locator('#' + id)).toBeEnabled();
+      }
+    } finally {
+      await page.close();
+    }
+  });
+}
 
 test('qualifications expand on request and the motorcycle responds to keyboard input', async ({ page }) => {
   await page.goto('/');
@@ -311,11 +398,14 @@ test('terminal links lead to a single embedded category and the ESP32 article', 
     elements.flatMap(el => [el.getAttribute('alt'), el.getAttribute('aria-label'), el.title, el.getAttribute('placeholder')]));
   expect(labels.join(' ')).not.toMatch(/esp42/i);
   await expect(page.locator('.terminal')).not.toContainText('开发手记');
-  await expect(page.locator('.graph-jump, .switch-hint, [data-explore="embedded"]')).toHaveCount(0);
+  await expect(page.locator('.graph-jump, .switch-hint, [data-explore]:not(.signal)')).toHaveCount(0);
   await expect(page.locator('#esp42, #vector, [data-edge~="vector"], [data-edge~="esp42"]')).toHaveCount(0);
   await expect(home).not.toContainText(/掌上终端|向量搜索实验|嵌入式 \/ 硬件/);
   await expect(page.locator('[data-node="embedded"]')).toHaveText('嵌入式');
-  await page.locator('[data-explore="esp32"]').press('Enter');
+  await page.locator('[data-explore="embedded"]').press('Enter');
+  await expect(page.locator('#graph-panel strong')).toHaveText('嵌入式');
+  await expect(page.locator('[data-source="embedded esp32"]')).toHaveAttribute('href', '/blog/posts/post-56#section-1');
+  await page.locator('#esp32').press('Enter');
   await expect(page.locator('[data-source="embedded esp32"]')).toHaveText('嵌入式 ↗');
   await expect(page.locator('#graph-panel strong')).toHaveText('ESP32');
   await expect(home).not.toContainText(/esp42/i);
@@ -644,9 +734,7 @@ test('terminal supports taps with reduced motion on narrow phones', async ({ bro
     }
     await expect(terminal.locator('.face')).toHaveCSS('animation-name', 'none');
     await expect(page.locator('.pulse').first()).toHaveCSS('animation-name', 'none');
-    await page.locator('.signal[data-explore="esp32"]').tap();
-    await expect(page.locator('#esp32')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#embedded').tap();
+    await page.locator('.signal[data-explore="embedded"]').tap();
     await expect(page.locator('[data-node="embedded"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#me .bezel')).toHaveCSS('animation-name', 'none');
     expect(await page.locator('.atlas').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);

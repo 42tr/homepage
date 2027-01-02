@@ -103,6 +103,22 @@ export function setupGraph(graph) {
     }
   }
 
+  function reserveCaptionSpace() {
+    if (!active) return;
+    // The flex row already fits the wrapped readout. Its next visual band
+    // can have absolute targets and labels extending above the band itself.
+    const below = panel.hasAttribute('data-above') ? panel.previousElementSibling : panel.nextElementSibling;
+    let overhang = 0;
+    if (portrait.matches && below) {
+      const top = below.getBoundingClientRect().top;
+      for (const el of below.querySelectorAll('.node, .marker, .node:not(.marked) .node-label, .solve')) {
+        const box = el.getBoundingClientRect();
+        if (box.width) overhang = Math.max(overhang, top - box.top);
+      }
+    }
+    panel.style.marginBottom = overhang ? Math.ceil(overhang) + 'px' : '';
+  }
+
   function placeCaption() {
     if (active) {
       const selected = nodes.get(active);
@@ -127,6 +143,7 @@ export function setupGraph(graph) {
       panel.toggleAttribute('data-above', above);
       panel.style.gridRow = above ? row - 1 : row + 1;
       selected.closest('.band').after(panel);
+      reserveCaptionSpace();
     }
     draw();
   }
@@ -169,6 +186,7 @@ export function setupGraph(graph) {
     }
     panel.hidden = !selected;
     if (!selected) {
+      panel.style.marginBottom = '';
       draw();
       if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - oldTop, behavior: 'instant' });
       return;
@@ -317,6 +335,7 @@ export function setupGraph(graph) {
     link.addEventListener('click', event => jump(event, link.dataset.explore));
   }
   portrait.addEventListener('change', placeCaption);
+  window.addEventListener('resize', reserveCaptionSpace);
   const observer = new ResizeObserver(() => {
     draw();
     if (named) placeName(atlas, named, crossesWire);

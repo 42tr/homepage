@@ -1,15 +1,16 @@
 <script setup>
-import Chip from '@vicons/carbon/es/Chip.js';
-import Wifi from '@vicons/carbon/es/Wifi.js';
-import Microphone from '@vicons/carbon/es/Microphone.js';
-import Terminal from '@vicons/carbon/es/Terminal.js';
+import { nodes } from '../lib/network.js';
 
+// Use the same labels, artwork and IDs as the corresponding graph nodes.
 const signals = [
-    { id: 'esp32', label: 'ESP32', x: 38, y: 71, icon: Chip },
-    { id: 'wifi', label: 'Wi-Fi', x: 555, y: 115, icon: Wifi },
-    { id: 'pi', label: '树莓派', preview: 'Raspberry Pi', x: 12, y: 287, icon: Terminal },
-    { id: 'wakenet', label: 'WakeNet', x: 559, y: 321, icon: Microphone },
-];
+    { id: 'assistant', preview: 'AI Assistant', x: 38, y: 71 },
+    { id: 'qa', preview: 'Knowledge Q&A', x: 555, y: 115 },
+    { id: 'embedded', preview: 'Embedded', x: 12, y: 287 },
+    { id: 'leetcode', preview: 'LeetCode', x: 559, y: 321 },
+].map(signal => {
+    const { name, icon } = nodes.find(node => node.id === signal.id);
+    return { ...signal, label: name, icon };
+});
 
 // These paths run behind the case. Their endpoints match the four clickable signals.
 const traces = [
@@ -65,10 +66,15 @@ const junctions = [
             <use href="#orbit-edge" stroke="url(#orbit-light)" stroke-width="1.7"/>
             <use href="#orbit-edge" class="pulse"/>
         </svg>
-        <a v-for="signal in signals" :key="signal.id" class="signal" :class="{ right: signal.x > 300 }" :data-explore="signal.id" :data-preview="signal.preview || signal.label"
-           href="#toolbox" :aria-label="`在知识图谱中查看 ${signal.label}`"
+        <a v-for="signal in signals" :key="signal.id" class="signal" :class="{ right: signal.x > 300 }" :data-explore="signal.id" :data-preview="signal.preview"
+           :href="`#${signal.id}`" :aria-label="`在知识图谱中查看 ${signal.label}`"
            :style="{ '--x': signal.x / 6 + '%', top: signal.y / 4 + '%' }">
-            <component :is="signal.icon" aria-hidden="true" />{{ signal.label }}
+            <!-- LeetCode mark from Simple Icons 16.42.0 (CC0-1.0), https://leetcode.com/store -->
+            <svg v-if="signal.id === 'leetcode'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13.483 0a1.374 1.374 0 0 0-.961.438L7.116 6.226l-3.854 4.126a5.266 5.266 0 0 0-1.209 2.104 5.35 5.35 0 0 0-.125.513 5.527 5.527 0 0 0 .062 2.362 5.83 5.83 0 0 0 .349 1.017 5.938 5.938 0 0 0 1.271 1.818l4.277 4.193.039.038c2.248 2.165 5.852 2.133 8.063-.074l2.396-2.392c.54-.54.54-1.414.003-1.955a1.378 1.378 0 0 0-1.951-.003l-2.396 2.392a3.021 3.021 0 0 1-4.205.038l-.02-.019-4.276-4.193c-.652-.64-.972-1.469-.948-2.263a2.68 2.68 0 0 1 .066-.523 2.545 2.545 0 0 1 .619-1.164L9.13 8.114c1.058-1.134 3.204-1.27 4.43-.278l3.501 2.831c.593.48 1.461.387 1.94-.207a1.384 1.384 0 0 0-.207-1.943l-3.5-2.831c-.8-.647-1.766-1.045-2.774-1.202l2.015-2.158A1.384 1.384 0 0 0 13.483 0zm-2.866 12.815a1.38 1.38 0 0 0-1.38 1.382 1.38 1.38 0 0 0 1.38 1.382H20.79a1.38 1.38 0 0 0 1.38-1.382 1.38 1.38 0 0 0-1.38-1.382z"/>
+            </svg>
+            <component v-else :is="signal.icon" aria-hidden="true" />
+            {{ signal.label }}
         </a>
     </div>
 </template>
@@ -134,17 +140,33 @@ const junctions = [
     @keyframes transmit { to { stroke-dashoffset: -117; } }
 }
 @media (min-width: 761px) and (max-width: 1100px), (max-width: 490px) {
-    .signal { gap: 4px; font-size: 11px; padding: 6px; border-radius: 7px; }
-    .signal svg { width: 14px; height: 14px; }
     .network { stroke-width: 1.6; }
 }
 @media (max-width: 1100px) {
+    .signal { gap: 4px; font-size: 11px; padding: 6px; border-radius: 7px; }
+    .signal svg { width: 14px; height: 14px; }
     .signal.right { left: auto; right: -2%; transform: translateY(-50%); }
 }
+/* The CRT takes 66% of the terminal on mobile. Use the two side gutters
+   and a little of the page margin to keep each label clear of the cable. */
 @media (max-width: 760px) {
-    .signal:not(.right) { left: -2%; transform: translateY(-50%); }
+    .signal { font-size: clamp(11px, 2.1vw, 12px); }
+    .signal:not(.right) { left: -14px; transform: translateY(-50%); }
+    .signal.right { right: -14px; }
 }
-@media (max-width: 365px) {
-    .signal { gap: 3px; padding-inline: 4px; font-size: 10.5px; }
+@media (max-width: 490px) {
+    .signal {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: min(68px, 17% + 8px);
+        height: 44px;
+        gap: 3px;
+        padding: 0;
+        font: 500 clamp(11px, 3vw, 12px)/1.2 system-ui, sans-serif;
+    }
+    .signal svg { width: 16px; height: 16px; }
+    .signal:focus-visible { outline-offset: 1px; }
+    .signal::after { inset: 0; }
 }
 </style>
