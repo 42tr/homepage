@@ -25,6 +25,7 @@ test('home content is visible without JavaScript', async ({ browser, baseURL }) 
   await expect(page.locator('.model')).toBeDisabled();
   await expect(page.locator('.model img')).toBeVisible();
   await expect(page.getByAltText('凉宫春日')).toBeVisible();
+  await expect(page.getByAltText('DNF 男漫游枪手')).toBeVisible();
   await expect(page.locator('.collection a')).toHaveCount(1);
   await expect(page.locator('[data-screen="笑脸"]')).toBeHidden();
   await expect(page.locator('.social-links a[href="/blog"]')).toBeVisible();
@@ -199,7 +200,7 @@ test('the calendar rolls over locally without a clock and updates while left ope
 });
 
 for (const width of [320, 390, 1440]) {
-  test(`the portrait stays on the graph and three figures sit above the screen at ${width}px`, async ({ browser, baseURL }) => {
+  test(`the portrait stays on the graph and four figures sit above the screen at ${width}px`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, hasTouch: width < 760, isMobile: width < 760 });
     try {
       await page.goto('/');
@@ -216,7 +217,11 @@ for (const width of [320, 390, 1440]) {
       expect(await avatar.evaluate(img => img.complete && img.naturalWidth === 256)).toBe(true);
       expect(await link.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
       const collection = page.locator('.collection');
-      await expect(collection.locator('.figure')).toHaveCount(3);
+      await expect(collection.locator('.figure')).toHaveCount(4);
+      await expect(collection.getByAltText('DNF 男漫游枪手')).toBeVisible();
+      await expect(collection.locator('.ranger')).not.toHaveAttribute('tabindex');
+      await expect(collection.locator('button, a')).toHaveCount(2);
+      expect(await collection.locator('.ranger').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
       await expect(page.locator('#haruhi, #bike, #life, [href="#haruhi"], [href="#bike"]')).toHaveCount(0);
       const figures = await collection.locator('.figure').evaluateAll(links => links.map(a => {
         const image = a.querySelector('img');
@@ -229,7 +234,7 @@ for (const width of [320, 390, 1440]) {
           size: Math.min(target.width, target.height), className: a.className,
         };
       }));
-      expect(figures.map(f => f.className)).toEqual(['figure haruhi', 'figure architect', 'figure model']);
+      expect(figures.map(f => f.className)).toEqual(['figure haruhi', 'figure architect', 'figure ranger', 'figure model']);
       const device = await page.locator('.device').boundingBox();
       await expect(page.locator('.intro-grid a[href="/blog/posts/post-56"]')).toHaveCount(0);
       for (const [i, f] of figures.entries()) {

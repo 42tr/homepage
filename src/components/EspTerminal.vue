@@ -1,5 +1,6 @@
 <script setup>
 import Figures from '../assets/terminal-figures.webp?url';
+import Ranger from '../assets/ranger-figure.webp?url';
 import SignalNetwork from './SignalNetwork.vue';
 import Shell from '../assets/esp42.webp?url';
 </script>
@@ -47,6 +48,9 @@ import Shell from '../assets/esp42.webp?url';
                rel="noopener noreferrer" title="INTJ-A 建筑师" aria-label="INTJ-A 建筑师">
                 <img :src="Figures" alt="">
             </a>
+            <span class="figure ranger" title="DNF · 男漫游枪手">
+                <img :src="Ranger" alt="DNF 男漫游枪手" width="307" height="420">
+            </span>
             <button class="figure model" type="button" aria-label="42 号摩托车点火" aria-pressed="false" disabled>
                 <img :src="Figures" alt="">
                 <span class="lights" aria-hidden="true"></span>
@@ -111,8 +115,9 @@ import Shell from '../assets/esp42.webp?url';
     display: grid;
     place-items: center;
     translate: -50% -100%;
-    height: 25%;
-    width: 20%;
+    --figure-height: 21.2cqi;
+    height: var(--figure-height);
+    width: 17%;
     min-width: 44px;
     min-height: 44px;
     padding: 0;
@@ -127,7 +132,8 @@ import Shell from '../assets/esp42.webp?url';
    Keep the targets finger-sized independently of the visible figurines. */
 .figure img, .lights {
     position: absolute;
-    height: 100%;
+    bottom: 0;
+    height: var(--figure-height);
     width: auto;
     aspect-ratio: 570 / 793;
     object-fit: cover;
@@ -136,23 +142,13 @@ import Shell from '../assets/esp42.webp?url';
     rotate: 2deg;
     -webkit-user-drag: none;
 }
-.haruhi {
-    top: 4.5%;
-    left: min(26.5%, 47% - 45px);
-    --shift: clamp(0px, 45px - 20.5cqi, 5px);
-    --crop: 3%;
-    --light: #ffbd59;
-}
-.architect { top: 4.7%; left: 47%; --crop: 42.5%; --light: #bb85ff; }
-.model {
-    top: 5.9%;
-    left: max(69.5%, 47% + 48px);
-    width: 24%;
-    --shift: clamp(-4px, 22.5cqi - 48px, 0px);
-    --crop: 98.2%;
-    --light: #ff7837;
-}
-.figure img, .lights, .figure::before { translate: var(--shift, 0); }
+.haruhi { top: 5.3%; left: 23%; --crop: 3%; }
+.architect { top: 4.5%; left: 39.4%; --crop: 42.5%; --light: #bb85ff; }
+.ranger { top: 5.2%; left: 56%; }
+.ranger img { aspect-ratio: auto; }
+.model { top: 6.2%; left: 75.3%; width: 22%; --crop: 98.2%; --light: #ff7837; }
+/* Keep the two controls above their neighbours' transparent margins on phones. */
+.architect, .model { z-index: 1; }
 .model:enabled { cursor: pointer; }
 .model:disabled { opacity: 1; }
 .model img, .lights { aspect-ratio: 768 / 793; }
@@ -178,11 +174,16 @@ import Shell from '../assets/esp42.webp?url';
     content: "";
     position: absolute;
     pointer-events: none;
-    inset: 90% 10% -2%;
+    bottom: -.45cqi;
+    width: 15cqi;
+    height: 2.7cqi;
     rotate: 2deg;
     background: radial-gradient(ellipse, #301c10e6 18%, #492d21b0 45%, transparent 72%);
     filter: blur(.7px);
 }
+/* The separate ranger image has less transparent space below its base. */
+.ranger::before { bottom: -.9cqi; }
+.model::before { width: 20cqi; }
 :is(.architect, .model:enabled):is(:hover, :focus-visible) img {
     filter: drop-shadow(0 0 4px color-mix(in srgb, var(--light) 50%, transparent)) brightness(1.14);
 }
